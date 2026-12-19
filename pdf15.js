@@ -276,7 +276,7 @@ setInterval(()=>{
   div.style.cssText='margin:10px 0;display:grid;gap:8px';
   mine.forEach(f=>{
    let a=document.createElement('a');
-   a.href=/\.pdf$/i.test(f.name)?'https://docs.google.com/viewer?url='+encodeURIComponent(f.download_url)+'&embedded=true':f.download_url;a.target='_blank';
+   a.href=/\.pdf$/i.test(f.name)?(f.download_url.includes('/releases/')?f.download_url:'https://aliqahtan20t-sys.github.io/ai-student-winter/'+encodeURIComponent(f.name)):f.download_url;a.target='_blank';
    a.textContent=(/\.pdf$/i.test(f.name)?'📄 ':'🎬 ')+decodeURIComponent(f.name);
    a.style.cssText='background:#123d2a;color:#fff;padding:12px;border-radius:12px;text-decoration:none;font-size:15px;text-align:right';
    div.appendChild(a);
@@ -334,7 +334,7 @@ setInterval(()=>{
   let card=subjectOf(b);
   if(card.querySelector('.sharedUploadBtn'))return;
   let ub=document.createElement('button');
-  ub.className='sharedUploadBtn';ub.textContent='⬆️ رفع ملف للكل v4';
+  ub.className='sharedUploadBtn';ub.textContent='⬆️ رفع ملف للكل v5';
   ub.style.cssText='background:#123d2a;color:#fff;border:1px solid #2ecc71;border-radius:14px;padding:12px 16px;font-size:15px;margin:6px';
   if(!shown)ub.style.display='none';
   ub.onclick=async()=>{
@@ -364,7 +364,7 @@ setInterval(()=>{
      if(!res.ok){let m='';try{m=(await res.json()).message}catch(_){} alert('ما انرفع. رمز '+res.status+': '+m);if(res.status===401||res.status===403)localStorage.removeItem('ghToken')}
      else{alert('انرفع ✅ بعد دقيقة حدّث الصفحة');location.reload()}
     }catch(e){alert('صارت مشكلة بالرفع: '+e.message)}
-    ub.textContent='⬆️ رفع ملف للكل v4';
+    ub.textContent='⬆️ رفع ملف للكل v5';
    };
    inp.click();
   };
