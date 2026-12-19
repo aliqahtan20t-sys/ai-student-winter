@@ -334,12 +334,12 @@ setInterval(()=>{
   let card=subjectOf(b);
   if(card.querySelector('.sharedUploadBtn'))return;
   let ub=document.createElement('button');
-  ub.className='sharedUploadBtn';ub.textContent='⬆️ رفع ملف للكل';
+  ub.className='sharedUploadBtn';ub.textContent='⬆️ رفع ملف للكل v2';
   ub.style.cssText='background:#123d2a;color:#fff;border:1px solid #2ecc71;border-radius:14px;padding:12px 16px;font-size:15px;margin:6px';
   if(!shown)ub.style.display='none';
   ub.onclick=async()=>{
-   let token=localStorage.getItem('ghToken');
-   if(!token){token=prompt('الصق المفتاح السري مال GitHub');if(!token)return;token=token.trim();localStorage.setItem('ghToken',token)}
+   let token=(localStorage.getItem('ghToken')||'').replace(/\s+/g,'');
+   if(!token){token=prompt('الصق المفتاح السري مال GitHub');if(!token)return;token=token.replace(/\s+/g,'');localStorage.setItem('ghToken',token)}
    let inp=document.createElement('input');inp.type='file';inp.accept='application/pdf,.pdf,video/*';
    inp.onchange=async()=>{
     let f=inp.files[0];if(!f)return;
@@ -356,7 +356,7 @@ setInterval(()=>{
      if(!res.ok){let m='';try{m=(await res.json()).message}catch(_){} alert('ما انرفع. رمز '+res.status+': '+m);if(res.status===401||res.status===403)localStorage.removeItem('ghToken')}
      else{alert('انرفع ✅ بعد دقيقة حدّث الصفحة ويطلع عندك وعند صديقك');location.reload()}
     }catch(e){alert('صارت مشكلة بالرفع: '+e.message)}
-    ub.textContent='⬆️ رفع ملف للكل';
+    ub.textContent='⬆️ رفع ملف للكل v2';
    };
    inp.click();
   };
