@@ -334,7 +334,7 @@ setInterval(()=>{
   let card=subjectOf(b);
   if(card.querySelector('.sharedUploadBtn'))return;
   let ub=document.createElement('button');
-  ub.className='sharedUploadBtn';ub.textContent='⬆️ رفع ملف للكل v2';
+  ub.className='sharedUploadBtn';ub.textContent='⬆️ رفع ملف للكل v3';
   ub.style.cssText='background:#123d2a;color:#fff;border:1px solid #2ecc71;border-radius:14px;padding:12px 16px;font-size:15px;margin:6px';
   if(!shown)ub.style.display='none';
   ub.onclick=async()=>{
@@ -348,15 +348,32 @@ setInterval(()=>{
     if(!clean.toLowerCase().startsWith(prefix))clean=prefix+'-'+clean;
     ub.textContent='⏳ جاري الرفع... لا تسد الصفحة';
     try{
-     let b64=await new Promise((res,rej)=>{let r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
-     let api='https://api.github.com/repos/aliqahtan20t-sys/ai-student-winter/contents/'+encodeURIComponent(clean);
-     let sha=null;let g=await fetch(api,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
-     if(g.ok)sha=(await g.json()).sha;
-     let res=await fetch(api,{method:'PUT',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({message:'رفع '+clean,content:b64,...(sha?{sha}:{})})});
-     if(!res.ok){let m='';try{m=(await res.json()).message}catch(_){} alert('ما انرفع. رمز '+res.status+': '+m);if(res.status===401||res.status===403)localStorage.removeItem('ghToken')}
+     let res;
+     if(f.size>12*1024*1024){
+      let rr=await fetch('https://api.github.com/repos/aliqahtan20t-sys/ai-student-winter/releases',{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
+      let rel=await rr.json();if(!rr.ok)throw new Error('رمز '+rr.status+': '+(rel.message||''));
+      if(!rel.length)throw new Error('ماكو Release');
+      res=await new Promise((resolve,reject)=>{
+       let x=new XMLHttpRequest();
+       x.open('POST','https://uploads.github.com/repos/aliqahtan20t-sys/ai-student-winter/releases/'+rel[0].id+'/assets?name='+encodeURIComponent(clean));
+       x.setRequestHeader('Authorization','Bearer '+token);
+       x.setRequestHeader('Content-Type',f.type||'application/octet-stream');
+       x.upload.onprogress=e=>{if(e.lengthComputable)ub.textContent='⏳ جاري الرفع '+Math.round(e.loaded/e.total*100)+'% لا تسد الصفحة'};
+       x.onload=()=>resolve({ok:x.status>=200&&x.status<300,status:x.status,json:async()=>{try{return JSON.parse(x.responseText)}catch(_){return{}}}});
+       x.onerror=()=>reject(new Error('انقطع الرفع، تأكد من النت وحاول مرة ثانية'));
+       x.send(f);
+      });
+     }else{
+      let b64=await new Promise((res2,rej)=>{let r=new FileReader();r.onload=()=>res2(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
+      let api='https://api.github.com/repos/aliqahtan20t-sys/ai-student-winter/contents/'+encodeURIComponent(clean);
+      let sha=null;let g=await fetch(api,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
+      if(g.ok)sha=(await g.json()).sha;
+      res=await fetch(api,{method:'PUT',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({message:'رفع '+clean,content:b64,...(sha?{sha}:{})})});
+     }
+     if(!res.ok){let m='';try{m=(await res.json()).message}catch(_){} alert('ما انرفع. رمز '+res.status+': '+m+(res.status===422?' اكو ملف بنفس الاسم، غيّر اسمه':''));if(res.status===401||res.status===403)localStorage.removeItem('ghToken')}
      else{alert('انرفع ✅ بعد دقيقة حدّث الصفحة ويطلع عندك وعند صديقك');location.reload()}
     }catch(e){alert('صارت مشكلة بالرفع: '+e.message)}
-    ub.textContent='⬆️ رفع ملف للكل v2';
+    ub.textContent='⬆️ رفع ملف للكل v3';
    };
    inp.click();
   };
