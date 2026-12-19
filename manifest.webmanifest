@@ -1,12 +1,12 @@
 {
-  "name": "AI Student Winter Edition",
-  "short_name": "AI Student",
+  "name": "تقنيات الذكاء الاصطناعي B",
+  "short_name": "تقنيات الذكاء الاصطناعي B",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#07142e",
   "theme_color": "#07142e",
   "icons": [
-    { "src": "Meta_AI_icon-192_20261219_140713.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "Meta_AI_icon-512_20261219_140717.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "Meta_AI_ai-winter-192_20261219_141716.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "Meta_AI_ai-winter-512_20261219_141719.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]
 }
