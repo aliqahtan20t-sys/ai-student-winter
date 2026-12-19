@@ -348,13 +348,12 @@ setInterval(()=>{
     if(!clean.toLowerCase().startsWith(prefix))clean=prefix+'-'+clean;
     ub.textContent='⏳ جاري الرفع... لا تسد الصفحة';
     try{
-     let rr=await fetch('https://api.github.com/repos/aliqahtan20t-sys/ai-student-winter/releases',{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});let rel=await rr.json();
-     if(!rr.ok){localStorage.removeItem('ghToken');throw new Error('رمز '+rr.status+': '+(rel.message||''))}
-     if(!Array.isArray(rel)||!rel.length)throw new Error('ماكو Release');
-     let res=await fetch('https://uploads.github.com/repos/aliqahtan20t-sys/ai-student-winter/releases/'+rel[0].id+'/assets?name='+encodeURIComponent(clean),
-      {method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':f.type||'application/octet-stream'},body:f});
-     if(res.status===422){alert('اكو ملف بنفس الاسم، غيّر اسم الملف وارجع ارفعه')}
-     else if(!res.ok){alert('ما انرفع، تأكد من المفتاح السري. رمز الخطأ: '+res.status);if(res.status===401)localStorage.removeItem('ghToken')}
+     let b64=await new Promise((res,rej)=>{let r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
+     let api='https://api.github.com/repos/aliqahtan20t-sys/ai-student-winter/contents/'+encodeURIComponent(clean);
+     let sha=null;let g=await fetch(api,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
+     if(g.ok)sha=(await g.json()).sha;
+     let res=await fetch(api,{method:'PUT',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({message:'رفع '+clean,content:b64,...(sha?{sha}:{})})});
+     if(!res.ok){let m='';try{m=(await res.json()).message}catch(_){} alert('ما انرفع. رمز '+res.status+': '+m);if(res.status===401||res.status===403)localStorage.removeItem('ghToken')}
      else{alert('انرفع ✅ بعد دقيقة حدّث الصفحة ويطلع عندك وعند صديقك');location.reload()}
     }catch(e){alert('صارت مشكلة بالرفع: '+e.message)}
     ub.textContent='⬆️ رفع ملف للكل';
