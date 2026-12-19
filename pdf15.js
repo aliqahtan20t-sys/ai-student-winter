@@ -339,7 +339,7 @@ setInterval(()=>{
   if(!shown)ub.style.display='none';
   ub.onclick=async()=>{
    let token=localStorage.getItem('ghToken');
-   if(!token){token=prompt('الصق المفتاح السري مال GitHub');if(!token)return;localStorage.setItem('ghToken',token.trim())}
+   if(!token){token=prompt('الصق المفتاح السري مال GitHub');if(!token)return;token=token.trim();localStorage.setItem('ghToken',token)}
    let inp=document.createElement('input');inp.type='file';inp.accept='application/pdf,.pdf,video/*';
    inp.onchange=async()=>{
     let f=inp.files[0];if(!f)return;
@@ -348,14 +348,15 @@ setInterval(()=>{
     if(!clean.toLowerCase().startsWith(prefix))clean=prefix+'-'+clean;
     ub.textContent='⏳ جاري الرفع... لا تسد الصفحة';
     try{
-     let rel=await fetch('https://api.github.com/repos/aliqahtan20t-sys/ai-student-winter/releases',{headers:{Authorization:'Bearer '+token}}).then(r=>r.json());
-     if(!Array.isArray(rel)||!rel.length)throw new Error('no release');
+     let rr=await fetch('https://api.github.com/repos/aliqahtan20t-sys/ai-student-winter/releases',{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});let rel=await rr.json();
+     if(!rr.ok){localStorage.removeItem('ghToken');throw new Error('رمز '+rr.status+': '+(rel.message||''))}
+     if(!Array.isArray(rel)||!rel.length)throw new Error('ماكو Release');
      let res=await fetch('https://uploads.github.com/repos/aliqahtan20t-sys/ai-student-winter/releases/'+rel[0].id+'/assets?name='+encodeURIComponent(clean),
       {method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':f.type||'application/octet-stream'},body:f});
      if(res.status===422){alert('اكو ملف بنفس الاسم، غيّر اسم الملف وارجع ارفعه')}
      else if(!res.ok){alert('ما انرفع، تأكد من المفتاح السري. رمز الخطأ: '+res.status);if(res.status===401)localStorage.removeItem('ghToken')}
      else{alert('انرفع ✅ بعد دقيقة حدّث الصفحة ويطلع عندك وعند صديقك');location.reload()}
-    }catch(e){alert('صارت مشكلة بالرفع، تأكد من النت والمفتاح')}
+    }catch(e){alert('صارت مشكلة بالرفع: '+e.message)}
     ub.textContent='⬆️ رفع ملف للكل';
    };
    inp.click();
