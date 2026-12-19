@@ -270,7 +270,7 @@ setInterval(()=>{
   let card=subjectOf(b),name=nameOf(card);
   if(card.querySelector('.sharedList'))return;
   let keys=KEYWORDS[name]||[];
-  let code='sub'+[...name].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7).toString(36);let mine=sharedFiles.filter(f=>f.name.toLowerCase().startsWith(code+'-')||keys.some(k=>f.name.toLowerCase().includes(k)));
+  let mine=sharedFiles.filter(f=>keys.some(k=>f.name.toLowerCase().includes(k)));
   if(!mine.length)return;
   let div=document.createElement('div');div.className='sharedList';
   div.style.cssText='margin:10px 0;display:grid;gap:8px';
@@ -334,7 +334,7 @@ setInterval(()=>{
   let card=subjectOf(b);
   if(card.querySelector('.sharedUploadBtn'))return;
   let ub=document.createElement('button');
-  ub.className='sharedUploadBtn';ub.textContent='⬆️ رفع ملف للكل v6';
+  ub.className='sharedUploadBtn';ub.textContent='⬆️ رفع ملف للكل v5';
   ub.style.cssText='background:#123d2a;color:#fff;border:1px solid #2ecc71;border-radius:14px;padding:12px 16px;font-size:15px;margin:6px';
   if(!shown)ub.style.display='none';
   ub.onclick=async()=>{
@@ -343,7 +343,7 @@ setInterval(()=>{
    let inp=document.createElement('input');inp.type='file';inp.accept='application/pdf,.pdf,video/*';
    inp.onchange=async()=>{
     let f=inp.files[0];if(!f)return;
-    let subject=nameOf(card),prefix=PREFIX[subject]||('sub'+[...subject].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7).toString(36));
+    let subject=nameOf(card),prefix=PREFIX[subject]||'file';
     let clean=f.name.replace(/[^\w.\-]+/g,'-');
     if(!clean.toLowerCase().startsWith(prefix))clean=prefix+'-'+clean;
     ub.textContent='⏳ جاري الرفع... لا تسد الصفحة';
@@ -364,39 +364,11 @@ setInterval(()=>{
      if(!res.ok){let m='';try{m=(await res.json()).message}catch(_){} alert('ما انرفع. رمز '+res.status+': '+m);if(res.status===401||res.status===403)localStorage.removeItem('ghToken')}
      else{alert('انرفع ✅ بعد دقيقة حدّث الصفحة');location.reload()}
     }catch(e){alert('صارت مشكلة بالرفع: '+e.message)}
-    ub.textContent='⬆️ رفع ملف للكل v6';
+    ub.textContent='⬆️ رفع ملف للكل v5';
    };
    inp.click();
   };
   b.parentElement.appendChild(ub);
  });
 },1200);
-
-// --- مزامنة المواد للكل v6 ---
-const SUBJ_KEY='ai-student-winter-v1';
-async function ghPutJson(path,obj){
- let token=(localStorage.getItem('ghToken')||'').replace(/\s+/g,'');if(!token)return false;
- let api='https://api.github.com/repos/aliqahtan20t-sys/ai-student-winter/contents/'+path;
- let sha=null;let g=await fetch(api,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
- if(g.ok)sha=(await g.json()).sha;
- let content=btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
- let r=await fetch(api,{method:'PUT',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({message:'تحديث المواد',content,...(sha?{sha}:{})})});
- return r.ok;
-}
-(async()=>{
- try{
-  let r=await fetch('https://raw.githubusercontent.com/aliqahtan20t-sys/ai-student-winter/main/subjects.json?t='+Date.now());
-  if(r.ok){let remote=await r.text();JSON.parse(remote);
-   if(remote!==localStorage.getItem(SUBJ_KEY)&&!sessionStorage.getItem('subjSynced')){
-    localStorage.setItem(SUBJ_KEY,remote);sessionStorage.setItem('subjSynced','1');location.reload();return;
-   }}
- }catch(e){}
- let last=null;
- setInterval(async()=>{
-  let cur=localStorage.getItem(SUBJ_KEY);
-  if(cur&&cur!==last){last=cur;
-   if(await ghPutJson('subjects.json',JSON.parse(cur)))alert('اننشرت المواد ✅ راح تظهر عند صديقك بعد دقيقة');
-  }
- },3000);
-})();
 })();
