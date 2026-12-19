@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07142e"><meta name="description" content="AI Student — Winter Edition">
+<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css">
+<title>AI Student | تقنيات الذكاء الاصطناعي</title>
+</head>
+<body>
+<div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<header class="top"><div class="brand">✦ AI STUDENT</div><button class="edit gold" id="editToggle">✎ تعديل</button></header>
+<main>
+<section class="hero">
+<img src="hero.webp" alt="طالب يدرس الذكاء الاصطناعي قرب نافذة في ليلة ثلجية">
+<div class="heroShade"></div>
+<div class="heroText"><span class="eyebrow">WINTER EDITION ❄</span><h1>تقنيات الذكاء الاصطناعي</h1><p>Artificial Intelligence Techniques</p><small>تعلّم • طوّر مهاراتك • اصنع مستقبلك</small></div>
+</section>
+<section class="sectionHead"><div><span class="eyebrow">YOUR LEARNING SPACE</span><h2 id="pageTitle">المواد الدراسية</h2></div><span class="count" id="subjectCount">5 مواد</span></section>
+<div id="subjectList" class="subjectList"></div>
+<div class="actions" id="editActions" hidden>
+<button class="gold" id="addSubject">＋ إضافة مادة جديدة</button>
+<button class="outline" id="shareApp">↗ مشاركة التطبيق</button>
+</div>
+<section class="account" id="accountPanel" hidden><div class="avatar">✦</div><h2>حسابي</h2><p>AI Student · Winter Edition</p><p class="muted">يتم حفظ تعديلات هذا الجهاز تلقائياً.</p></section>
+</main>
+<nav class="bottom">
+<button data-tab="home"><span>⌂</span>الرئيسية<small>Home</small></button>
+<button data-tab="subjects" class="active"><span>▤</span>المواد الدراسية<small>Subjects</small></button>
+<button data-tab="account"><span>♙</span>حسابي<small>My Account</small></button>
+</nav>
+<div class="modal" id="modal" hidden><div class="dialog"><button class="close" id="closeModal">×</button><h3 id="modalTitle">إضافة مادة</h3><label>الاسم بالعربية<input id="arName" maxlength="60" placeholder="اسم المادة بالعربية"></label><label>الاسم بالإنجليزية<input id="enName" maxlength="80" placeholder="Subject name in English"></label><div class="dialogActions"><button class="gold" id="saveModal">حفظ</button><button class="outline" id="cancelModal">إلغاء</button></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="app.js"></script>
+</body></html>

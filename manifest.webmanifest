@@ -1,0 +1,9 @@
+{
+  "name": "AI Student Winter Edition",
+  "short_name": "AI Student",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#07142e",
+  "theme_color": "#07142e",
+  "icons": []
+}
