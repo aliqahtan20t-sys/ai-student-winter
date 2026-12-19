@@ -348,7 +348,7 @@ setInterval(()=>{
     if(!clean.toLowerCase().startsWith(prefix))clean=prefix+'-'+clean;
     ub.textContent='⏳ جاري الرفع... لا تسد الصفحة';
     try{
-     if(f.size>90*1024*1024)throw new Error('الملف أكبر من 90 ميغا، ارفعه من صفحة Releases على GitHub مباشرة');
+     if(f.size>90*1024*1024)throw new Error('الملف أكبر من 90 ميغا');
      let b64=await new Promise((res2,rej)=>{let r=new FileReader();r.onload=()=>res2(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
      let api='https://api.github.com/repos/aliqahtan20t-sys/ai-student-winter/contents/'+encodeURIComponent(clean);
      let sha=null;let g=await fetch(api,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
@@ -356,16 +356,13 @@ setInterval(()=>{
      let payload=JSON.stringify({message:'رفع '+clean,content:b64,...(sha?{sha}:{})});b64=null;
      let res=await new Promise((resolve,reject)=>{
       let x=new XMLHttpRequest();x.open('PUT',api);
-      x.setRequestHeader('Authorization','Bearer '+token);
-      x.setRequestHeader('Accept','application/vnd.github+json');
-      x.setRequestHeader('Content-Type','application/json');
+      x.setRequestHeader('Authorization','Bearer '+token);x.setRequestHeader('Accept','application/vnd.github+json');x.setRequestHeader('Content-Type','application/json');
       x.upload.onprogress=e=>{if(e.lengthComputable)ub.textContent='⏳ جاري الرفع '+Math.round(e.loaded/e.total*100)+'% لا تسد الصفحة'};
       x.onload=()=>resolve({ok:x.status>=200&&x.status<300,status:x.status,json:async()=>{try{return JSON.parse(x.responseText)}catch(_){return{}}}});
-      x.onerror=()=>reject(new Error('انقطع الرفع، تأكد من النت وحاول مرة ثانية'));
-      x.send(payload);
-     });
+      x.onerror=()=>reject(new Error('انقطع الرفع، تأكد من النت'));
+      x.send(payload);});
      if(!res.ok){let m='';try{m=(await res.json()).message}catch(_){} alert('ما انرفع. رمز '+res.status+': '+m);if(res.status===401||res.status===403)localStorage.removeItem('ghToken')}
-     else{alert('انرفع ✅ بعد دقيقة حدّث الصفحة ويطلع عندك وعند صديقك');location.reload()}
+     else{alert('انرفع ✅ بعد دقيقة حدّث الصفحة');location.reload()}
     }catch(e){alert('صارت مشكلة بالرفع: '+e.message)}
     ub.textContent='⬆️ رفع ملف للكل v4';
    };
