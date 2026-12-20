@@ -166,7 +166,7 @@ v.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;position:sticky;top
 <b id="viewerInfo" style="color:#fff"></b></div>
 <canvas id="viewerCanvas" style="width:100%;background:#fff;border-radius:12px"></canvas><div id="viewerFrame"></div>
 <div id="viewerText" style="color:#fff;white-space:pre-wrap;line-height:2;margin-top:14px"></div>`;
-viewerText=p.text||'';viewerDoc=null;viewerPage=1;
+viewerText=p.text||'';viewerDoc=null;viewerPage=1;window.viewerPdf={i,j};
 if(String(p.data).startsWith('data:')){
 let bin=atob(p.data.split(',')[1]),arr=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)arr[k]=bin.charCodeAt(k);
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -187,9 +187,27 @@ document.getElementById('viewerInfo').textContent='صفحة '+viewerPage+' من 
 function viewerGo(d){if(!viewerDoc)return;viewerPage=Math.min(viewerDoc.numPages,Math.max(1,viewerPage+d));renderViewerPage()}
 function closeViewer(){aiStop=true;speechSynthesis.cancel();document.getElementById('pdfViewer').style.display='none';ttsStatus('')}
 function viewerSpeak(){if(aiAudio&&!aiAudio.paused){aiStop=true;aiAudio.pause();ttsStatus('');return}
-if(!viewerText||viewerText.startsWith('حتى تشتغل')){alert('اضغط 📝 تجهيز القراءة يم الملف أول مرة واختار نفس الـPDF من جهازك، بعدين ارجع اضغط قراءة النص');return}
 aiAudio=new Audio();aiAudio.play().catch(()=>{});
+if(!viewerText||viewerText.startsWith('حتى تشتغل')){autoPrepareThenSpeak();return}
 speakNeural(viewerText)}
+async function autoPrepareThenSpeak(){let {i,j}=window.viewerPdf;let p=subjects[i].pdfs[j];
+let m=String(p.data).match(/[?&]id=([\w-]+)/)||String(p.data).match(/\/d\/([\w-]+)/);
+if(!m){alert('هذا الملف ما بيه نص');return}
+let dl='https://drive.google.com/uc?export=download&id='+m[1];
+let urls=[dl,'https://api.allorigins.win/raw?url='+encodeURIComponent(dl),
+'https://corsproxy.io/?url='+encodeURIComponent(dl),
+'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(dl)];
+ttsStatus('📝 جاي أجهز نص الملف وحدي، انتظر شوية...');
+for(let u of urls){try{let r=await fetch(u);if(!r.ok)continue;
+let buf=new Uint8Array(await r.arrayBuffer());
+if(buf[0]!=37)continue;
+let t=await extractPdfText(buf);
+if(t&&t.trim().length>20){viewerText=t;p.text=t;
+document.getElementById('viewerText').textContent=t;
+save();syncToGitHub();
+speakNeural(t);return}}catch(e){}}
+ttsStatus('');
+alert('ما كدرت أجهزه وحدي. اضغط 📝 تجهيز القراءة يم الملف واختار نفس الـPDF من جهازك مرة وحدة')}
 async function speakGoogle(text){aiStop=false;
 let gender=localStorage.getItem('ttsGender')||'female';
 let rate=+(localStorage.getItem('ttsRate')||1);
