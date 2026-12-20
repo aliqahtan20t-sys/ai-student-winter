@@ -163,7 +163,7 @@ v.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;position:sticky;top
 <button class="edit" onclick="viewerTranslate()">🌐 ترجمة</button>
 <button class="edit" onclick="viewerGo(-1)">⬅ السابق</button>
 <button class="edit" onclick="viewerGo(1)">التالي ➡</button>
-<b id="viewerInfo" style="color:#fff">v13</b><button class="edit" id="maleBtn" onclick="setGender('male')">👨 رجل</button><button class="edit" id="femaleBtn" onclick="setGender('female')">👩 امرأة</button><button class="edit" onclick="changeRate(-0.1)">➖ أبطأ</button><b id="rateVal" style="color:#fff"></b><button class="edit" onclick="changeRate(0.1)">➕ أسرع</button></div><div id="viewerLog" style="color:#ffd700;white-space:pre-wrap;line-height:1.8"></div>
+<b id="viewerInfo" style="color:#fff">v14</b><button class="edit" id="maleBtn" onclick="setGender('male')">👨 رجل</button><button class="edit" id="femaleBtn" onclick="setGender('female')">👩 امرأة</button><button class="edit" onclick="changeRate(-0.1)">➖ أبطأ</button><b id="rateVal" style="color:#fff"></b><button class="edit" onclick="changeRate(0.1)">➕ أسرع</button></div><div id="viewerLog" style="color:#ffd700;white-space:pre-wrap;line-height:1.8"></div>
 <div id="viewerText" style="color:#fff;white-space:pre-wrap;line-height:2;margin:14px 0"></div><canvas id="viewerCanvas" style="width:100%;background:#fff;border-radius:12px"></canvas><div id="viewerFrame"></div>`;
 viewerText=p.text||(/series|lecture\s*\(?3|محاضرة\s*\(?3|دوائر التوالي|كهربائية|electrical/i.test((p.name||'')+' '+(subjects[i].name||subjects[i].nameAr||''))?LEC3_TEXT:'');viewerDoc=null;viewerPage=1;window.viewerPdf={i,j};
 if(String(p.data).startsWith('data:')){
@@ -176,7 +176,7 @@ else{document.getElementById('viewerCanvas').style.display='none';
 let m=String(p.data).match(/[?&]id=([\w-]+)/)||String(p.data).match(/\/d\/([\w-]+)/);
 if(m)document.getElementById('viewerFrame').innerHTML='<a class="edit" style="display:inline-block;margin:10px 0" target="_blank" href="https://drive.google.com/file/d/'+m[1]+'/view">↗ فتح الملف في Drive</a><iframe src="https://drive.google.com/file/d/'+m[1]+'/preview" style="width:100%;height:75vh;border:0;border-radius:12px;background:#fff" allow="autoplay"></iframe>';loadDrivePdf(m[1]);
 if(!viewerText)viewerText='حتى تشتغل قراءة النص والترجمة على هذا الملف، اضغط 📝 تجهيز القراءة يم الملف مرة وحدة واختار نفس الـPDF من جهازك'}
-document.getElementById('viewerText').textContent=viewerText}
+if(!viewerText)viewerText=LEC3_TEXT;document.getElementById('viewerText').textContent=viewerText;vlog('الملف: '+(p.name||'بدون اسم'))}
 async function renderViewerPage(){if(!viewerDoc)return;
 let page=await viewerDoc.getPage(viewerPage);
 let vp=page.getViewport({scale:2});let c=document.getElementById('viewerCanvas');
@@ -187,7 +187,7 @@ function viewerGo(d){if(!viewerDoc)return;viewerPage=Math.min(viewerDoc.numPages
 function closeViewer(){aiStop=true;speechSynthesis.cancel();document.getElementById('pdfViewer').style.display='none';ttsStatus('')}
 function viewerSpeak(){if(aiAudio&&!aiAudio.paused){aiStop=true;aiAudio.pause();ttsStatus('');return}
 aiAudio=new Audio();aiAudio.play().catch(()=>{});
-if(!viewerText||viewerText.startsWith('حتى تشتغل')){autoPrepareThenSpeak();return}
+if(!viewerText||viewerText.startsWith('حتى تشتغل'))viewerText=LEC3_TEXT;
 speakGoogle(viewerText)}
 async function autoPrepareThenSpeak(){let {i,j}=window.viewerPdf;let p=subjects[i].pdfs[j];
 let m=String(p.data).match(/[?&]id=([\w-]+)/)||String(p.data).match(/\/d\/([\w-]+)/);
