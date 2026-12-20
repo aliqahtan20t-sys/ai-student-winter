@@ -149,10 +149,18 @@ let sha;let r=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+DATA
 if(r.ok)sha=(await r.json()).sha;
 let res=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+DATA_FILE,{method:'PUT',headers,body:JSON.stringify({message:'تحديث البيانات',content,sha})});
 if(!res.ok)alert('ما انحفظ عند الكل، تأكد من التوكن')},800)}
-async function pullData(){try{let r=await fetch('https://raw.githubusercontent.com/'+REPO+'/main/'+DATA_FILE+'?t='+Date.now());
+async function pullData(){try{let r=await fetch('https://raw.githubusercontent.com/'+REPO+'/main/'+DATA_FILE+'?t='+Date.now(),{cache:'no-store'});
 if(!r.ok)return;let d=await r.json();
-if(d.subjects){subjects=d.subjects;render();drawFolders()}if(d.qas){qas=d.qas;drawQAs()}if(d.exams){exams=d.exams;drawExams()}
-if(d.lecs){lecs=d.lecs;drawLecs()}if(d.finalSubs){d.finalSubs.forEach(fs=>{let mine=finalSubs.find(x=>x.ar==fs.ar);if(!mine)finalSubs.push(fs);else(fs.items||[]).forEach(it=>{if(!(mine.items||[]).some(x=>x.type==it.type&&x.name==it.name&&(x.yt||'')==(it.yt||'')))mine.items.push(it)})});localStorage.setItem('finalSubs',JSON.stringify(finalSubs));drawFinal()}if(d.imgs&&d.imgs.length){d.imgs.forEach(x=>{let src=typeof x=='string'?x:x.src;if(!imgs.some(y=>(typeof y=='string'?y:y.src)==src))imgs.push(x)});localStorage.setItem('taskheetImgs',JSON.stringify(imgs));drawImgs()}}catch(e){}}
+if(d.updated&&d.updated<=+(localStorage.getItem('lastSync')||0))return;
+if(d.updated)localStorage.setItem('lastSync',d.updated);
+if(d.subjects){subjects=d.subjects;localStorage.setItem('subjects',JSON.stringify(subjects));render();drawFolders()}
+if(d.qas){qas=d.qas;localStorage.setItem('qas',JSON.stringify(qas));drawQAs()}
+if(d.exams){exams=d.exams;localStorage.setItem('exams',JSON.stringify(exams));drawExams()}
+if(d.lecs){lecs=d.lecs;localStorage.setItem('lectures',JSON.stringify(lecs));drawLecs()}
+if(d.finalSubs){finalSubs=d.finalSubs;localStorage.setItem('finalSubs',JSON.stringify(finalSubs));drawFinal()}
+if(d.imgs){imgs=d.imgs;localStorage.setItem('taskheetImgs',JSON.stringify(imgs));drawImgs()}
+if(d.quotes){quotes=d.quotes;localStorage.setItem('quotes',JSON.stringify(quotes));if(typeof drawQuote=='function')drawQuote()}
+}catch(e){}}
 pullData();
 
 // يوم الفاينل
