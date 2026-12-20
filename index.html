@@ -89,7 +89,19 @@ let subjects=JSON.parse(localStorage.getItem('subjects')||'[]').filter(s=>s.ar!=
 function render(){num.textContent=subjects.length+' مواد';list.innerHTML=subjects.length?subjects.map((s,i)=>`<div class="card"><h3>${s.ar}</h3><small>${s.en}</small>
 <div>${(s.pdfs||[]).map((p,j)=>`📄 ${p.name} <button class="edit" onclick="openPdf(${i},${j})">👁 فتح سريع</button> <a class="dl" href="${p.data}" download="${p.name}">⬇ تحميل</a> <button class="del ownerOnly" onclick="delPdf(${i},${j})">🗑 حذف</button>`).join('<br>')||'No PDF files yet'}</div>
 <div style="margin-top:10px"><button class="edit ownerOnly" onclick="renameS(${i})">✏️ تعديل</button> <button class="del ownerOnly" onclick="delS(${i})">🗑 حذف</button>
-<label class="add ownerOnly" style="text-align:center;cursor:pointer;margin-top:10px">📄 + رفع PDF من الجهاز<input type="file" accept="application/pdf" multiple hidden onchange="addPdf(${i},this)"></label> <button class="add ownerOnly" onclick="addDrivePdf(${i})">☁️ + PDF من Google Drive</button></div></div>`).join(''):'<p style="text-align:center">ماكو مواد بعد</p>'}
+<button class="edit" onclick="toggleSubjectFiles(${i})">📁 مجلد كل ملفات المادة</button><div id="files-${i}" style="display:none;margin-top:10px"></div>
+<button class="add ownerOnly" onclick="addCustomFolder('subjects',${i})">📁 + إضافة مجلد</button><div id="cf-subj-${i}"></div>
+<label class="add ownerOnly" style="text-align:center;cursor:pointer;margin-top:10px">📄 + رفع PDF من الجهاز<input type="file" accept="application/pdf" multiple hidden onchange="addPdf(${i},this)"></label> <button class="add ownerOnly" onclick="addDrivePdf(${i})">☁️ + PDF من Google Drive</button></div></div>`).join(''):'<p style="text-align:center">ماكو مواد بعد</p>';try{drawCustomFolders()}catch(e){}}
+
+function toggleSubjectFiles(i){let el=document.getElementById('files-'+i);if(el.style.display=='block'){el.style.display='none';return}
+let n=String(subjects[i].ar).trim(),out=[];
+(subjects[i].pdfs||[]).forEach((p,j)=>out.push(`📄 PDF: ${p.name} <button class="edit" onclick="openPdf(${i},${j})">👁 فتح</button> <a class="dl" href="${p.data}" download="${p.name}">⬇ تحميل</a>`));
+try{lecs.forEach(l=>{if(String(l.subj||'').trim()==n)out.push(l.yt?`🎬 محاضرة يوتيوب: ${l.title} <a class="dl" href="https://youtu.be/${l.yt}" target="_blank">▶️ فتح</a>`:`🎬 محاضرة: ${l.title} <a class="dl" href="${l.data}" download="${l.title}">⬇ تحميل</a>`)})}catch(e){}
+try{qas.forEach(q=>{if(String(q.subj||'').trim()==n)out.push(`❓ سؤال: ${q.q}`)});qs.forEach(q=>{if(String(q.subj||'').trim()==n)out.push(`📄 ملف أسئلة: ${q.name} <a class="dl" href="${q.data}" download="${q.name}">⬇ تحميل</a>`)})}catch(e){}
+try{exams.forEach(e=>{if(String(e.subj||'').trim()==n)out.push(`📝 اختبار: ${e.q}`)})}catch(e){}
+try{imgs.forEach((x,k)=>{let o=typeof x=='string'?{src:x}:x;if(String(o.subj||'').trim()==n)out.push(`🔥 صورة تسخيت <a class="dl" href="${o.src}" download="taskheet-${k+1}.jpg">⬇ تحميل</a>`)})}catch(e){}
+try{finalSubs.filter(f=>String(f.ar).trim()==n).forEach(f=>(f.items||[]).forEach(x=>out.push(x.type=='yt'?`🎓 يوم الفاينل يوتيوب: ${x.name} <a class="dl" href="https://youtu.be/${x.yt}" target="_blank">▶️ فتح</a>`:`🎓 يوم الفاينل: ${x.name} <a class="dl" href="${x.data}" download="${x.name}">⬇ تحميل</a>`)))}catch(e){}
+el.innerHTML=out.length?out.join('<br>'):'ماكو ملفات بهاي المادة بعد';el.style.display='block'}
 function saveS(){store('subjects',subjects);render()}
 function addSubject(){let ar=prompt('اسم المادة بالعربي');if(!ar)return;subjects.push({ar,en:prompt('Subject name in English')||'',pdfs:[]});saveS()}
 function delS(i){subjects.splice(i,1);saveS()}
@@ -148,7 +160,7 @@ function linkGithub(){let t=prompt('الصق توكن GitHub مالك');if(t){lo
 let pushTimer;
 function pushData(){let token=localStorage.getItem('ghToken');if(!token||!document.body.classList.contains('owner'))return;
 clearTimeout(pushTimer);pushTimer=setTimeout(async()=>{
-let data={updated:Date.now(),subjects,qas,exams,lecs:lecs.filter(l=>l.yt||String(l.data||'').startsWith('http')),finalSubs:finalSubs.map(s=>({...s,items:(s.items||[]).filter(x=>x.type!='video'||String(x.data).startsWith('http'))})),imgs:imgs.slice(-30),quotes,secHidden};localStorage.setItem('lastSync',data.updated);
+let data={updated:Date.now(),subjects,qas,exams,lecs:lecs.filter(l=>l.yt||String(l.data||'').startsWith('http')),finalSubs:finalSubs.map(s=>({...s,items:(s.items||[]).filter(x=>x.type!='video'||String(x.data).startsWith('http'))})),imgs:imgs.slice(-30),quotes,secHidden,customFolders};localStorage.setItem('lastSync',data.updated);
 let content=btoa(unescape(encodeURIComponent(JSON.stringify(data))));
 let headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json'};
 let sha;let r=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+DATA_FILE,{headers});
@@ -165,7 +177,7 @@ if(d.exams){exams=d.exams;localStorage.setItem('exams',JSON.stringify(exams));dr
 if(d.lecs){lecs=d.lecs;localStorage.setItem('lectures',JSON.stringify(lecs));drawLecs()}
 if(d.finalSubs){finalSubs=d.finalSubs;localStorage.setItem('finalSubs',JSON.stringify(finalSubs));drawFinal()}
 if(d.imgs){imgs=d.imgs;localStorage.setItem('taskheetImgs',JSON.stringify(imgs));drawImgs()}
-if(d.secHidden){secHidden=d.secHidden;localStorage.setItem('secHidden',JSON.stringify(secHidden));drawFolders()}if(d.quotes){quotes=d.quotes;localStorage.setItem('quotes',JSON.stringify(quotes));if(typeof drawQuote=='function')drawQuote()}
+if(d.secHidden){secHidden=d.secHidden;localStorage.setItem('secHidden',JSON.stringify(secHidden));drawFolders()}if(d.customFolders){customFolders=d.customFolders;localStorage.setItem('customFolders',JSON.stringify(customFolders));try{drawCustomFolders()}catch(e){}}if(d.quotes){quotes=d.quotes;localStorage.setItem('quotes',JSON.stringify(quotes));if(typeof drawQuote=='function')drawQuote()}
 }catch(e){}}
 pullData();
 
@@ -195,9 +207,9 @@ drawFinal();
 // مواد داخل كل قسم
 let secHidden=JSON.parse(localStorage.getItem('secHidden')||'{}');
 function folderNames(sec){return ['عام',...subjects.map(x=>x.ar).filter(n=>!(secHidden[sec]||[]).includes(n))]}
-function drawFolders(){['lectures','questions','exams','taskheet'].forEach(sec=>{let el=document.getElementById('fold-'+sec);if(!el)return;
+function drawFolders(){['lectures','questions','exams','taskheet'].forEach(sec=>{let el=document.getElementById('fold-'+sec);if(!el)return;if(!folderNames(sec).includes(cur[sec]))cur[sec]='عام';
 el.innerHTML='<h3>📚 المواد</h3>'+folderNames(sec).map(n=>`<button class="edit" style="${cur[sec]==n?'background:var(--accent);color:#111':''}" onclick="pickSub('${sec}','${n.replace(/'/g,"")}')">${n}</button>`).join(' ')
-+`<button class="add ownerOnly" onclick="addSecSub('${sec}')">+ إضافة مادة</button>`+(cur[sec]!='عام'?`<button class="del ownerOnly" onclick="delSecSub('${sec}')">🗑 حذف مادة ${cur[sec]} من هذا القسم بس</button>`:'')+`<p>انت هسه بداخل مادة: <b>${cur[sec]}</b> — أي إضافة تسويها تنحط بداخلها</p>`})}
++(cur[sec]!='عام'?`<button class="del ownerOnly" onclick="delSecSub('${sec}')">🗑 حذف مادة ${cur[sec]} من هذا القسم بس</button>`:'')+`<p>انت هسه بداخل مادة: <b>${cur[sec]}</b> — أي إضافة تسويها تنحط بداخلها</p><button class="add ownerOnly" onclick="addCustomFolder('${sec}')">📁 + إضافة مجلد</button><div id="cf-${sec}"></div>`});try{drawCustomFolders()}catch(e){}}
 function pickSub(sec,n){cur[sec]=String(n).trim();drawFolders();[drawLecs,drawQAs,drawQs,drawExams,drawImgs].forEach(f=>{try{f()}catch(e){}})}
 function addSecSub(sec){let ar=prompt('اسم المادة');if(!ar)return;secHidden[sec]=(secHidden[sec]||[]).filter(n=>n!=ar);store('secHidden',secHidden);if(!subjects.some(x=>x.ar==ar)){subjects.push({ar,en:prompt('Subject name in English')||'',pdfs:[]});saveS()}cur[sec]=ar;drawFolders();pickSub(sec,ar)}
 
@@ -208,7 +220,7 @@ if(sec=='lectures'){lecs=lecs.filter(x=>(x.subj||'عام')!=n);store('lectures',
 if(sec=='questions'){qas=qas.filter(x=>(x.subj||'عام')!=n);store('qas',qas);drawQAs();qs=qs.filter(x=>(x.subj||'عام')!=n);store('questionsFiles',qs);drawQs()}
 if(sec=='exams'){exams=exams.filter(x=>(x.subj||'عام')!=n);store('exams',exams);drawExams()}
 if(sec=='taskheet'){imgs=imgs.filter(x=>((typeof x=='string'?'عام':x.subj)||'عام')!=n);store('taskheetImgs',imgs);drawImgs()}
-cur[sec]='عام';store('secHidden',secHidden);drawFolders();pickSub(sec,'عام')}
+cur[sec]='عام';store('secHidden',secHidden);drawFolders();pickSub(sec,'عام');alert('انحذفت مادة '+n+' من '+names[sec])}
 // الصفحات والاقتباسات وعداد الوقت
 function showPage(id,el){drawFolders();document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==id));document.querySelectorAll('nav div').forEach(d=>d.classList.remove('on'));if(el)el.classList.add('on');window.scrollTo(0,0)}
 const DEFQ=['العلم في الصغر كالنقش على الحجر','من جدّ وجد، ومن زرع حصد','الوقت كالسيف إن لم تقطعه قطعك','اطلبوا العلم من المهد إلى اللحد','النجاح لا يأتي بالصدفة، بل بالتعب والمثابرة'];
@@ -230,4 +242,36 @@ drawStudy();
 let c=snowCanvas,x=c.getContext('2d'),flakes=[];function resize(){c.width=innerWidth;c.height=innerHeight}resize();addEventListener('resize',resize);
 for(let i=0;i<30;i++)flakes.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*1.6+.8,s:Math.random()*.4+.2});
 (function snow(){x.clearRect(0,0,c.width,c.height);x.fillStyle='rgba(255,255,255,.65)';flakes.forEach(f=>{x.beginPath();x.arc(f.x,f.y,f.r,0,7);x.fill();f.y+=f.s;if(f.y>c.height){f.y=-5;f.x=Math.random()*c.width}});requestAnimationFrame(snow)})();
-</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script></body></html>
+</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')
+// مجلدات اختيارية
+function cfEsc(x){return String(x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function saveCF(){store('customFolders',customFolders);drawCustomFolders()}
+function addCustomFolder(scope,subjIdx,parentId){let subj=scope=='subjects'?subjects[subjIdx].ar:cur[scope];
+let name=prompt('اسم المجلد');if(!name)return;
+customFolders.push({id:'f'+Date.now()+Math.floor(Math.random()*9999),scope,subj:String(subj).trim(),parentId:parentId||'',name:name.trim(),items:[]});saveCF();alert('انضاف مجلد '+name)}
+function delCustomFolder(id){let f=customFolders.find(x=>x.id==id);if(!f||!confirm('تحذف مجلد '+f.name+' وكل اللي بداخله؟'))return;
+let ids=[id];let grow=true;while(grow){grow=false;customFolders.forEach(x=>{if(ids.includes(x.parentId)&&!ids.includes(x.id)){ids.push(x.id);grow=true}})}
+customFolders=customFolders.filter(x=>!ids.includes(x.id));saveCF()}
+function renameCustomFolder(id){let f=customFolders.find(x=>x.id==id);let n=prompt('اسم المجلد',f.name);if(n){f.name=n.trim();saveCF()}}
+function addFolderFiles(id,input){let f=customFolders.find(x=>x.id==id);[...input.files].forEach(file=>{let r=new FileReader();r.onload=()=>{f.items.push({type:'file',name:file.name,data:r.result});saveCF()};r.readAsDataURL(file)});input.value=''}
+function addFolderYt(id){let u=prompt('الصق رابط اليوتيوب');if(!u)return;let m=u.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?[^ ]*v=|shorts\/|embed\/|live\/|v\/))([\w-]{6,})/);
+let f=customFolders.find(x=>x.id==id);f.items.push(m?{type:'yt',name:prompt('اسم الفيديو')||'فيديو يوتيوب',yt:m[1]}:{type:'link',name:prompt('اسم الرابط')||u,data:u});saveCF()}
+function addFolderLink(id){let u=prompt('الصق الرابط (Google Drive أو غيره)');if(!u)return;let f=customFolders.find(x=>x.id==id);
+f.items.push({type:'link',name:prompt('اسم الرابط')||u,data:u});saveCF()}
+function delFolderItem(id,j){let f=customFolders.find(x=>x.id==id);f.items.splice(j,1);saveCF()}
+function folderHtml(f){let items=(f.items||[]).map((x,j)=>{
+let icon=x.type=='yt'?'🎬':(/\.pdf$/i.test(x.name)?'📄':(/\.(png|jpe?g|gif|webp)$/i.test(x.name)?'🖼️':'📎'));
+let href=x.type=='yt'?'https://youtu.be/'+x.yt:x.data;
+let dl=x.type=='file'?` <a class="dl" href="${x.data}" download="${cfEsc(x.name)}">⬇ تحميل</a>`:'';
+return `<div>${icon} ${cfEsc(x.name)} <a class="dl" href="${href}" target="_blank">👁 فتح</a>${dl} <button class="del ownerOnly" onclick="delFolderItem('${f.id}',${j})">🗑 حذف</button></div>`}).join('');
+let kids=customFolders.filter(x=>x.parentId==f.id).map(folderHtml).join('');
+return `<div class="card" style="margin-top:10px;text-align:right"><button class="edit" onclick="let e=document.getElementById('cfbody-${f.id}');e.style.display=e.style.display=='none'?'block':'none'">📁 ${cfEsc(f.name)} (${(f.items||[]).length})</button>
+<button class="edit ownerOnly" onclick="renameCustomFolder('${f.id}')">✏️ تعديل</button> <button class="del ownerOnly" onclick="delCustomFolder('${f.id}')">🗑 حذف المجلد</button>
+<div id="cfbody-${f.id}" style="display:none;margin-top:10px">${items||'<p>المجلد فارغ</p>'}${kids}
+<div class="ownerOnly" style="margin-top:10px"><label class="add" style="cursor:pointer">📎 + إضافة ملف PDF أو صورة أو أي ملف<input type="file" multiple hidden onchange="addFolderFiles('${f.id}',this)"></label>
+<button class="add" onclick="addFolderYt('${f.id}')">🎬 + يوتيوب</button> <button class="add" onclick="addFolderLink('${f.id}')">🔗 + رابط Drive</button>
+<button class="add" onclick="addCustomFolder('${f.scope}',${f.scope=='subjects'?subjects.findIndex(x=>String(x.ar).trim()==String(f.subj).trim()):'null'},'${f.id}')">📁 + مجلد بداخله</button></div></div></div>`}
+function drawCustomFolders(){
+subjects.forEach((s,i)=>{let el=document.getElementById('cf-subj-'+i);if(el)el.innerHTML=customFolders.filter(f=>f.scope=='subjects'&&!f.parentId&&String(f.subj).trim()==String(s.ar).trim()).map(folderHtml).join('')});
+['lectures','questions','exams','taskheet'].forEach(sec=>{let el=document.getElementById('cf-'+sec);if(el)el.innerHTML=customFolders.filter(f=>f.scope==sec&&!f.parentId&&String(f.subj).trim()==String(cur[sec]).trim()).map(folderHtml).join('')})}
+</script></body></html>
