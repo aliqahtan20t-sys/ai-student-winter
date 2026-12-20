@@ -98,7 +98,7 @@ let secSubjects=JSON.parse(localStorage.getItem('secSubjects')||'null');
 if(!localStorage.getItem('secSubjectsReset')){secSubjects={lectures:[],questions:[],exams:[],taskheet:[]};localStorage.setItem('secSubjects',JSON.stringify(secSubjects));localStorage.setItem('secSubjectsReset','1')}
 if(!secSubjects)secSubjects={lectures:[],questions:[],exams:[],taskheet:[]}
 function render(){num.textContent=subjects.length+' مواد';list.innerHTML=subjects.length?subjects.map((s,i)=>`<div class="card"><h3>${s.ar}</h3><small>${s.en}</small>
-<div>${(s.pdfs||[]).map((p,j)=>`📄 ${p.name} <button class="edit" onclick="openPdf(${i},${j})">👁 فتح سريع</button> <button class="edit" onclick="readPdf(${i},${j})">🔊 استمع ٢</button> <button class="edit ownerOnly" onclick="prepareRead(${i},${j})">📝 تجهيز القراءة</button> <a class="dl" href="${p.data}" download="${p.name}">⬇ تحميل</a> <button class="del ownerOnly" onclick="delPdf(${i},${j})">🗑 حذف</button>`).join('<br>')||'No PDF files yet'}</div>
+<div>${(s.pdfs||[]).map((p,j)=>`📄 ${p.name} <button class="edit" onclick="openPdf(${i},${j})">👁 فتح سريع</button> <button class="edit ownerOnly" onclick="prepareRead(${i},${j})">📝 تجهيز القراءة</button> <a class="dl" href="${p.data}" download="${p.name}">⬇ تحميل</a> <button class="del ownerOnly" onclick="delPdf(${i},${j})">🗑 حذف</button>`).join('<br>')||'No PDF files yet'}</div>
 <div style="margin-top:10px"><button class="edit ownerOnly" onclick="renameS(${i})">✏️ تعديل</button> <button class="del ownerOnly" onclick="delS(${i})">🗑 حذف</button>
 <label class="add ownerOnly" style="text-align:center;cursor:pointer;margin-top:10px">📄 + رفع PDF من الجهاز<input type="file" accept="application/pdf" multiple hidden onchange="addPdf(${i},this)"></label> <button class="add ownerOnly" onclick="addDrivePdf(${i})">☁️ + PDF من Google Drive</button></div></div>`).join(''):'<p style="text-align:center">ماكو مواد بعد</p>'}
 
@@ -150,12 +150,51 @@ img.src=URL.createObjectURL(f)})}
 drawImgs();
 function toggleFast(){document.body.classList.toggle('fast');localStorage.setItem('fastMode',document.body.classList.contains('fast')?1:0)}
 if(localStorage.getItem('fastMode')=='1')document.body.classList.add('fast');
-function openPdf(i,j){let p=subjects[i].pdfs[j];
-aiAudio=new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=');aiAudio.play().catch(()=>{});
-ttsStatus('🔊 جاي أجهز الصوت...');let m=p.data.match(/[?&]id=([\w-]+)/);
-if(m){window.open('https://drive.google.com/file/d/'+m[1]+'/view','_blank');return}
-let parts=p.data.split(','),bin=atob(parts[1]),arr=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)arr[k]=bin.charCodeAt(k);
-window.open(URL.createObjectURL(new Blob([arr],{type:'application/pdf'})),'_blank')}
+let viewerDoc=null,viewerPage=1,viewerText='';
+async function openPdf(i,j){let p=subjects[i].pdfs[j];
+let v=document.getElementById('pdfViewer');
+if(!v){v=document.createElement('div');v.id='pdfViewer';
+v.style.cssText='position:fixed;inset:0;background:#0b1220;z-index:9998;overflow:auto;padding:14px';
+document.body.appendChild(v)}
+v.style.display='block';
+v.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;position:sticky;top:0;background:#0b1220;padding:10px 0">
+<button class="edit" onclick="closeViewer()">✕ إغلاق</button>
+<button class="edit" onclick="viewerSpeak()">🔊 قراءة النص</button>
+<button class="edit" onclick="viewerTranslate()">🌐 ترجمة</button>
+<button class="edit" onclick="viewerGo(-1)">⬅ السابق</button>
+<button class="edit" onclick="viewerGo(1)">التالي ➡</button>
+<b id="viewerInfo" style="color:#fff"></b></div>
+<canvas id="viewerCanvas" style="width:100%;background:#fff;border-radius:12px"></canvas>
+<div id="viewerText" style="color:#fff;white-space:pre-wrap;line-height:2;margin-top:14px"></div>`;
+viewerText=p.text||'';viewerDoc=null;viewerPage=1;
+if(String(p.data).startsWith('data:')){
+let bin=atob(p.data.split(',')[1]),arr=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)arr[k]=bin.charCodeAt(k);
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+viewerDoc=await pdfjsLib.getDocument({data:arr}).promise;
+if(!viewerText)viewerText=await extractPdfText(arr);
+renderViewerPage()}
+else if(!viewerText){document.getElementById('viewerText').textContent='هذا ملف Google Drive، اضغط 📝 تجهيز القراءة يم الملف مرة وحدة حتى يطلع نصه هنا وينقري ويترجم'}
+document.getElementById('viewerText').textContent=viewerText}
+async function renderViewerPage(){if(!viewerDoc)return;
+let page=await viewerDoc.getPage(viewerPage);
+let vp=page.getViewport({scale:2});let c=document.getElementById('viewerCanvas');
+c.width=vp.width;c.height=vp.height;
+await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+document.getElementById('viewerInfo').textContent='صفحة '+viewerPage+' من '+viewerDoc.numPages}
+function viewerGo(d){if(!viewerDoc)return;viewerPage=Math.min(viewerDoc.numPages,Math.max(1,viewerPage+d));renderViewerPage()}
+function closeViewer(){aiStop=true;speechSynthesis.cancel();document.getElementById('pdfViewer').style.display='none';ttsStatus('')}
+function viewerSpeak(){if(speechSynthesis.speaking){aiStop=true;speechSynthesis.cancel();ttsStatus('');return}
+if(!viewerText){alert('ماكو نص بهذا الملف');return}speakAI(viewerText)}
+async function viewerTranslate(){if(!viewerText){alert('ماكو نص بهذا الملف');return}
+let ar=(viewerText.match(/[\u0600-\u06FF]/g)||[]).length,en=(viewerText.match(/[A-Za-z]/g)||[]).length;
+let tl=ar>=en?'en':'ar';
+ttsStatus('🌐 جاي أترجم...');
+let out='';
+for(let k=0;k<viewerText.length;k+=1200){let chunk=viewerText.slice(k,k+1200);
+try{let r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+tl+'&dt=t&q='+encodeURIComponent(chunk));
+let d=await r.json();out+=d[0].map(x=>x[0]).join('')}catch(e){out+=chunk}}
+ttsStatus('');
+viewerText=out;document.getElementById('viewerText').textContent=out}
 // مزامنة GitHub: الكل يقرأ، والمالك يكتب بالتوكن
 const REPO='aliqahtan20t-sys/ai-student-winter',DATA_FILE='ali-data.json';
 function linkGithub(){let t=prompt('الصق توكن GitHub مالك');if(t){localStorage.setItem('ghToken',t.trim());pushData();alert('انربط، هسه إضافاتك تظهر عند الكل')}}
