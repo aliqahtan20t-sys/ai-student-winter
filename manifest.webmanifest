@@ -1,12 +1,26 @@
 {
-  "name": "تقنيات الذكاء الاصطناعي B",
-  "short_name": "تقنيات الذكاء الاصطناعي B",
-  "start_url": "./",
-  "display": "standalone",
-  "background_color": "#07142e",
-  "theme_color": "#07142e",
-  "icons": [
-    { "src": "Meta_AI_ai-winter-192_20261219_141716.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "Meta_AI_ai-winter-512_20261219_141719.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
-  ]
+ "name": "تقنيات الذكاء الاصطناعي B",
+ "short_name": "تقنيات الذكاء الاصطناعي B",
+ "description": "Ali Qahtan22 - المواد والمحاضرات والاختبارات",
+ "id": "./index.html",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#07162e",
+ "theme_color": "#07162e",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
 }
