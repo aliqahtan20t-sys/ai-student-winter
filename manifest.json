@@ -1,6 +1,8 @@
 {
- "name": "Ali Qahtan22",
- "short_name": "Ali Qahtan22",
+ "name": "الذكاء الاصطناعي B",
+ "short_name": "الذكاء الاصطناعي B",
+ "description": "Ali Qahtan22 - المواد والمحاضرات والاختبارات",
+ "id": "./index.html",
  "start_url": "./index.html",
  "scope": "./",
  "display": "standalone",
