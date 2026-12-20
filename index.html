@@ -126,9 +126,9 @@ function addExam(){let q=prompt('سؤال الاختبار');if(!q)return;let op
 drawExams();
 // تسخيت صور غير محددة
 let imgs=JSON.parse(localStorage.getItem('taskheetImgs')||'[]');
-function drawImgs(){gallery.innerHTML=imgs.map((x,i)=>[typeof x=='string'?{src:x}:x,i]).filter(([x])=>(x.subj||'عام')==cur.taskheet).map(([x,i])=>`<figure><img src="${x.src}" onclick="viewerImg.src=this.src;viewerDl.href=this.src;viewer.style.display='flex'"><a class="dl" href="${x.src}" download="taskheet-${i+1}.jpg">⬇ تحميل</a> <button class="del ownerOnly" onclick="delImg(${i})">🗑 حذف</button></figure>`).join('')||'<p>ماكو صور بهاي المادة بعد</p>'}
+function drawImgs(){gallery.innerHTML=imgs.map((x,i)=>[typeof x=='string'?{src:x}:x,i]).filter(([x])=>String(x.subj||'عام').trim()==String(cur.taskheet).trim()).map(([x,i])=>`<figure><img src="${x.src}" onclick="viewerImg.src=this.src;viewerDl.href=this.src;viewer.style.display='flex'"><a class="dl" href="${x.src}" download="taskheet-${i+1}.jpg">⬇ تحميل</a> <button class="del ownerOnly" onclick="delImg(${i})">🗑 حذف</button></figure>`).join('')||'<p>ماكو صور بهاي المادة بعد</p>'}
 function delImg(i){imgs.splice(i,1);store('taskheetImgs',imgs);drawImgs()}
-function uploadImgs(input){let files=[...input.files];input.value='';files.forEach(f=>{let img=new Image();img.onload=()=>{let cv=document.createElement('canvas'),sc=Math.min(1,700/img.width);cv.width=img.width*sc;cv.height=img.height*sc;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);imgs.push({src:cv.toDataURL('image/jpeg',.6),subj:cur.taskheet});store('taskheetImgs',imgs);drawImgs()};img.onerror=()=>alert('ما كدرت أقرأ هاي الصورة، جرّب صورة ثانية');img.src=URL.createObjectURL(f)})}
+function uploadImgs(input){let files=[...input.files];input.value='';let subj=String(cur.taskheet).trim();files.forEach(f=>{let img=new Image();img.onload=()=>{let cv=document.createElement('canvas'),sc=Math.min(1,700/img.width);cv.width=img.width*sc;cv.height=img.height*sc;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);imgs.push({src:cv.toDataURL('image/jpeg',.6),subj});cur.taskheet=subj;store('taskheetImgs',imgs);drawFolders();drawImgs()};img.onerror=()=>alert('ما كدرت أقرأ هاي الصورة، جرّب صورة ثانية');img.src=URL.createObjectURL(f)})}
 drawImgs();
 function toggleFast(){document.body.classList.toggle('fast');localStorage.setItem('fastMode',document.body.classList.contains('fast')?1:0)}
 if(localStorage.getItem('fastMode')=='1')document.body.classList.add('fast');
@@ -142,7 +142,7 @@ function linkGithub(){let t=prompt('الصق توكن GitHub مالك');if(t){lo
 let pushTimer;
 function pushData(){let token=localStorage.getItem('ghToken');if(!token||!document.body.classList.contains('owner'))return;
 clearTimeout(pushTimer);pushTimer=setTimeout(async()=>{
-let data={updated:Date.now(),subjects,qas,exams,lecs:lecs.filter(l=>l.yt),finalSubs:finalSubs.map(s=>({...s,items:(s.items||[]).filter(x=>x.type!='video'||String(x.data).startsWith('http'))})),imgs:imgs.slice(-30),quotes};localStorage.setItem('lastSync',data.updated);
+let data={updated:Date.now(),subjects,qas,exams,lecs:lecs.filter(l=>l.yt),finalSubs:finalSubs.map(s=>({...s,items:(s.items||[]).filter(x=>x.type!='video'||String(x.data).startsWith('http'))})),imgs:imgs.slice(-30),quotes,secHidden};localStorage.setItem('lastSync',data.updated);
 let content=btoa(unescape(encodeURIComponent(JSON.stringify(data))));
 let headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json'};
 let sha;let r=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+DATA_FILE,{headers});
@@ -159,7 +159,7 @@ if(d.exams){exams=d.exams;localStorage.setItem('exams',JSON.stringify(exams));dr
 if(d.lecs){lecs=d.lecs;localStorage.setItem('lectures',JSON.stringify(lecs));drawLecs()}
 if(d.finalSubs){finalSubs=d.finalSubs;localStorage.setItem('finalSubs',JSON.stringify(finalSubs));drawFinal()}
 if(d.imgs){imgs=d.imgs;localStorage.setItem('taskheetImgs',JSON.stringify(imgs));drawImgs()}
-if(d.quotes){quotes=d.quotes;localStorage.setItem('quotes',JSON.stringify(quotes));if(typeof drawQuote=='function')drawQuote()}
+if(d.secHidden){secHidden=d.secHidden;localStorage.setItem('secHidden',JSON.stringify(secHidden));drawFolders()}if(d.quotes){quotes=d.quotes;localStorage.setItem('quotes',JSON.stringify(quotes));if(typeof drawQuote=='function')drawQuote()}
 }catch(e){}}
 pullData();
 
@@ -187,12 +187,22 @@ function addFinalYt(i){let u=prompt('الصق رابط اليوتيوب');if(!u)
 function openFinalPdf(i,j){let p=finalSubs[i].items[j];let m=p.data.match(/[?&]id=([\w-]+)/);if(m){window.open('https://drive.google.com/file/d/'+m[1]+'/view','_blank');return}let parts=p.data.split(','),bin=atob(parts[1]),arr=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)arr[k]=bin.charCodeAt(k);window.open(URL.createObjectURL(new Blob([arr],{type:'application/pdf'})),'_blank')}
 drawFinal();
 // مواد داخل كل قسم
-function folderNames(){return ['عام',...subjects.map(x=>x.ar)]}
+let secHidden=JSON.parse(localStorage.getItem('secHidden')||'{}');
+function folderNames(sec){return ['عام',...subjects.map(x=>x.ar).filter(n=>!(secHidden[sec]||[]).includes(n))]}
 function drawFolders(){['lectures','questions','exams','taskheet'].forEach(sec=>{let el=document.getElementById('fold-'+sec);if(!el)return;
-el.innerHTML='<h3>📚 المواد</h3>'+folderNames().map(n=>`<button class="edit" style="${cur[sec]==n?'background:var(--accent);color:#111':''}" onclick="pickSub('${sec}','${n.replace(/'/g,"")}')">${n}</button>`).join(' ')
-+`<button class="add ownerOnly" onclick="addSecSub('${sec}')">+ إضافة مادة</button><p>انت هسه بداخل مادة: <b>${cur[sec]}</b> — أي إضافة تسويها تنحط بداخلها</p>`})}
-function pickSub(sec,n){cur[sec]=n;drawFolders();drawLecs();drawQAs();drawQs();drawExams();drawImgs()}
-function addSecSub(sec){let ar=prompt('اسم المادة');if(!ar)return;if(!subjects.some(x=>x.ar==ar)){subjects.push({ar,en:prompt('Subject name in English')||'',pdfs:[]});saveS()}cur[sec]=ar;drawFolders();pickSub(sec,ar)}
+el.innerHTML='<h3>📚 المواد</h3>'+folderNames(sec).map(n=>`<button class="edit" style="${cur[sec]==n?'background:var(--accent);color:#111':''}" onclick="pickSub('${sec}','${n.replace(/'/g,"")}')">${n}</button>`).join(' ')
++`<button class="add ownerOnly" onclick="addSecSub('${sec}')">+ إضافة مادة</button>`+(cur[sec]!='عام'?`<button class="del ownerOnly" onclick="delSecSub('${sec}')">🗑 حذف مادة ${cur[sec]} من هذا القسم بس</button>`:'')+`<p>انت هسه بداخل مادة: <b>${cur[sec]}</b> — أي إضافة تسويها تنحط بداخلها</p>`})}
+function pickSub(sec,n){cur[sec]=String(n).trim();drawFolders();[drawLecs,drawQAs,drawQs,drawExams,drawImgs].forEach(f=>{try{f()}catch(e){}})}
+function addSecSub(sec){let ar=prompt('اسم المادة');if(!ar)return;secHidden[sec]=(secHidden[sec]||[]).filter(n=>n!=ar);store('secHidden',secHidden);if(!subjects.some(x=>x.ar==ar)){subjects.push({ar,en:prompt('Subject name in English')||'',pdfs:[]});saveS()}cur[sec]=ar;drawFolders();pickSub(sec,ar)}
+
+function delSecSub(sec){let n=cur[sec];if(n=='عام')return;let names={lectures:'المحاضرات',questions:'الأسئلة',exams:'الاختبارات',taskheet:'تسخيت'};
+if(!confirm('تحذف مادة '+n+' من '+names[sec]+' بس؟ راح تنحذف وياها كل اللي بداخلها بهذا القسم، وتبقى بالمواد وباقي الأقسام'))return;
+secHidden[sec]=[...(secHidden[sec]||[]),n];
+if(sec=='lectures'){lecs=lecs.filter(x=>(x.subj||'عام')!=n);store('lectures',lecs);drawLecs()}
+if(sec=='questions'){qas=qas.filter(x=>(x.subj||'عام')!=n);store('qas',qas);drawQAs();qs=qs.filter(x=>(x.subj||'عام')!=n);store('questionsFiles',qs);drawQs()}
+if(sec=='exams'){exams=exams.filter(x=>(x.subj||'عام')!=n);store('exams',exams);drawExams()}
+if(sec=='taskheet'){imgs=imgs.filter(x=>((typeof x=='string'?'عام':x.subj)||'عام')!=n);store('taskheetImgs',imgs);drawImgs()}
+cur[sec]='عام';store('secHidden',secHidden);drawFolders();pickSub(sec,'عام')}
 // الصفحات والاقتباسات وعداد الوقت
 function showPage(id,el){drawFolders();document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==id));document.querySelectorAll('nav div').forEach(d=>d.classList.remove('on'));if(el)el.classList.add('on');window.scrollTo(0,0)}
 const DEFQ=['العلم في الصغر كالنقش على الحجر','من جدّ وجد، ومن زرع حصد','الوقت كالسيف إن لم تقطعه قطعك','اطلبوا العلم من المهد إلى اللحد','النجاح لا يأتي بالصدفة، بل بالتعب والمثابرة'];
