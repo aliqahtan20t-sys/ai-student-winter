@@ -186,8 +186,29 @@ await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
 document.getElementById('viewerInfo').textContent='صفحة '+viewerPage+' من '+viewerDoc.numPages}
 function viewerGo(d){if(!viewerDoc)return;viewerPage=Math.min(viewerDoc.numPages,Math.max(1,viewerPage+d));renderViewerPage()}
 function closeViewer(){aiStop=true;speechSynthesis.cancel();document.getElementById('pdfViewer').style.display='none';ttsStatus('')}
-function viewerSpeak(){if(speechSynthesis.speaking){aiStop=true;speechSynthesis.cancel();ttsStatus('');return}
-if(!viewerText){alert('ماكو نص بهذا الملف');return}speakAI(viewerText)}
+function viewerSpeak(){if(aiAudio&&!aiAudio.paused){aiStop=true;aiAudio.pause();ttsStatus('');return}
+if(!viewerText||viewerText.startsWith('حتى تشتغل')){alert('اضغط 📝 تجهيز القراءة يم الملف أول مرة واختار نفس الـPDF من جهازك، بعدين ارجع اضغط قراءة النص');return}
+aiAudio=new Audio();aiAudio.play().catch(()=>{});
+speakNeural(viewerText)}
+async function speakGoogle(text){aiStop=false;
+let gender=localStorage.getItem('ttsGender')||'female';
+let rate=+(localStorage.getItem('ttsRate')||1);
+let sentences=text.match(/[^.!؟?؛\n]+[.!؟?؛]?/g)||[text];
+let chunks=[];
+sentences.forEach(c=>{c=c.trim();if(c.length<2)return;
+let ar=(c.match(/[\u0600-\u06FF]/g)||[]).length,en=(c.match(/[A-Za-z]/g)||[]).length;
+let lang=ar>=en?'ar':'en';
+while(c.length>170){let cut=c.lastIndexOf(' ',170);if(cut<50)cut=170;chunks.push({lang,text:c.slice(0,cut)});c=c.slice(cut).trim()}
+if(c)chunks.push({lang,text:c})});
+for(let g of chunks){if(aiStop)break;
+ttsStatus('🔊 جاي يقرأ... اضغط قراءة النص حتى توقف');
+let url='https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl='+g.lang+'&q='+encodeURIComponent(g.text);
+let ok=await new Promise(r=>{aiAudio.src=url;aiAudio.preservesPitch=false;
+aiAudio.playbackRate=rate*(gender=='male'?0.8:1.05);
+aiAudio.onended=()=>r(true);aiAudio.onerror=()=>r(false);
+aiAudio.play().catch(()=>r(false))});
+if(!ok&&!aiStop){ttsStatus('🔊 جاي يقرأ بصوت الجهاز...');await speakDevice(g.text,g.lang,gender,rate)}}
+ttsStatus('')}
 async function viewerTranslate(){if(!viewerText){alert('ماكو نص بهذا الملف');return}
 let ar=(viewerText.match(/[\u0600-\u06FF]/g)||[]).length,en=(viewerText.match(/[A-Za-z]/g)||[]).length;
 let tl=ar>=en?'en':'ar';
@@ -395,4 +416,27 @@ let arr=new Uint8Array(await f.arrayBuffer());let text=await extractPdfText(arr)
 if(!text){alert('هذا الـPDF صور بدون نص');return}
 subjects[i].pdfs[j].text=text;saveS();alert('تم تجهيز القراءة، هسه اضغط 🔊 استمع ويقراه عند الكل')};
 inp.click()}
+
+async function speakNeural(text){aiStop=false;
+let gender=localStorage.getItem('ttsGender')||'female';
+let rate=+(localStorage.getItem('ttsRate')||1);
+let sentences=text.match(/[^.!؟?؛\n]+[.!؟?؛]?/g)||[text];
+let groups=[];let cur=null;
+sentences.forEach(c=>{c=c.trim();if(c.length<2)return;
+let ar=(c.match(/[\u0600-\u06FF]/g)||[]).length,en=(c.match(/[A-Za-z]/g)||[]).length;
+let lang=ar>=en?'ar':'en';
+if(cur&&cur.lang==lang&&cur.text.length+c.length<450)cur.text+=' '+c;
+else{if(cur)groups.push(cur);cur={lang,text:c}}});
+if(cur)groups.push(cur);
+let voiceOf=g=>g.lang=='ar'?(gender=='male'?'ar-IQ-BasselNeural':'ar-IQ-RanaNeural'):(gender=='male'?'en-US-GuyNeural':'en-US-JennyNeural');
+ttsStatus('🔊 جاي أجهز صوت الذكاء الاصطناعي...');
+let next=edgeTTS(groups[0].text,voiceOf(groups[0]),rate).catch(()=>null);
+for(let k=0;k<groups.length;k++){if(aiStop)break;
+let blob=await next;
+if(k+1<groups.length)next=edgeTTS(groups[k+1].text,voiceOf(groups[k+1]),rate).catch(()=>null);
+if(!blob){await speakGoogle(groups[k].text);continue}
+ttsStatus('🔊 جاي يقرأ بصوت ذكاء اصطناعي... اضغط قراءة النص حتى توقف');
+await new Promise(r=>{aiAudio.src=URL.createObjectURL(blob);
+aiAudio.onended=r;aiAudio.onerror=r;aiAudio.play().catch(()=>r())})}
+ttsStatus('')}
 </script></body></html>
