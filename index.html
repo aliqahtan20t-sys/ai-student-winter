@@ -98,7 +98,7 @@ let secSubjects=JSON.parse(localStorage.getItem('secSubjects')||'null');
 if(!localStorage.getItem('secSubjectsReset')){secSubjects={lectures:[],questions:[],exams:[],taskheet:[]};localStorage.setItem('secSubjects',JSON.stringify(secSubjects));localStorage.setItem('secSubjectsReset','1')}
 if(!secSubjects)secSubjects={lectures:[],questions:[],exams:[],taskheet:[]}
 function render(){num.textContent=subjects.length+' مواد';list.innerHTML=subjects.length?subjects.map((s,i)=>`<div class="card"><h3>${s.ar}</h3><small>${s.en}</small>
-<div>${(s.pdfs||[]).map((p,j)=>`📄 ${p.name} <button class="edit" onclick="openPdf(${i},${j})">👁 فتح سريع</button> <button class="edit" onclick="readPdf(${i},${j})">🔊 استمع</button> <a class="dl" href="${p.data}" download="${p.name}">⬇ تحميل</a> <button class="del ownerOnly" onclick="delPdf(${i},${j})">🗑 حذف</button>`).join('<br>')||'No PDF files yet'}</div>
+<div>${(s.pdfs||[]).map((p,j)=>`📄 ${p.name} <button class="edit" onclick="openPdf(${i},${j})">👁 فتح سريع</button> <button class="edit" onclick="readPdf(${i},${j})">🔊 استمع</button> <button class="edit ownerOnly" onclick="prepareRead(${i},${j})">📝 تجهيز القراءة</button> <a class="dl" href="${p.data}" download="${p.name}">⬇ تحميل</a> <button class="del ownerOnly" onclick="delPdf(${i},${j})">🗑 حذف</button>`).join('<br>')||'No PDF files yet'}</div>
 <div style="margin-top:10px"><button class="edit ownerOnly" onclick="renameS(${i})">✏️ تعديل</button> <button class="del ownerOnly" onclick="delS(${i})">🗑 حذف</button>
 <label class="add ownerOnly" style="text-align:center;cursor:pointer;margin-top:10px">📄 + رفع PDF من الجهاز<input type="file" accept="application/pdf" multiple hidden onchange="addPdf(${i},this)"></label> <button class="add ownerOnly" onclick="addDrivePdf(${i})">☁️ + PDF من Google Drive</button></div></div>`).join(''):'<p style="text-align:center">ماكو مواد بعد</p>'}
 
@@ -250,6 +250,7 @@ async function readPdf(i,j){if(speechSynthesis.speaking||(aiAudio&&!aiAudio.paus
 let p=subjects[i].pdfs[j];
 if(typeof pdfjsLib=='undefined'){alert('انتظر ثواني وحاول مرة ثانية');return}
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+if(p.text){speakAI(p.text);return}
 alert('جاي أجهز القراءة... اضغط 🔊 مرة ثانية حتى توقفها');
 let arr;
 if(String(p.data).startsWith('data:')){let bin=atob(p.data.split(',')[1]);arr=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)arr[k]=bin.charCodeAt(k)}
@@ -337,4 +338,15 @@ let female=/zira|samantha|karen|moira|tessa|fiona|veena|lekha|salma|huda|laila|a
 let male=/david|daniel|alex|fred|thomas|majed|tarik|omar|youssef|male|man/i;
 let re=g=='female'?female:male;
 return pool.find(v=>re.test(v.name))||pool[0]}
+
+async function extractPdfText(arr){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+let doc=await pdfjsLib.getDocument({data:arr}).promise,[STRIPPED]
+for(let pg=1;pg<=doc.numPages;pg++){let page=await doc.getPage(pg);let tc=await page.getTextContent();text+=tc.items.map(x=>x.str).join(' ')+'. '}
+return text.replace(/\s+/g,' ').trim()}
+function prepareRead(i,j){let inp=document.createElement('input');inp.type='file';inp.accept='application/pdf';
+inp.onchange=async()=>{let f=inp.files[0];if(!f)return;alert('جاي أجهز نص الملف...');
+let arr=new Uint8Array(await f.arrayBuffer());let text=await extractPdfText(arr);
+if(!text){alert('هذا الـPDF صور بدون نص');return}
+subjects[i].pdfs[j].text=text;saveS();alert('تم تجهيز القراءة، هسه اضغط 🔊 استمع ويقراه عند الكل')};
+inp.click()}
 </script></body></html>
