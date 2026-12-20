@@ -89,18 +89,8 @@ let subjects=JSON.parse(localStorage.getItem('subjects')||'[]').filter(s=>s.ar!=
 function render(){num.textContent=subjects.length+' مواد';list.innerHTML=subjects.length?subjects.map((s,i)=>`<div class="card"><h3>${s.ar}</h3><small>${s.en}</small>
 <div>${(s.pdfs||[]).map((p,j)=>`📄 ${p.name} <button class="edit" onclick="openPdf(${i},${j})">👁 فتح سريع</button> <a class="dl" href="${p.data}" download="${p.name}">⬇ تحميل</a> <button class="del ownerOnly" onclick="delPdf(${i},${j})">🗑 حذف</button>`).join('<br>')||'No PDF files yet'}</div>
 <div style="margin-top:10px"><button class="edit ownerOnly" onclick="renameS(${i})">✏️ تعديل</button> <button class="del ownerOnly" onclick="delS(${i})">🗑 حذف</button>
-<button class="edit" onclick="toggleSubjectFiles(${i})">📁 مجلد كل ملفات المادة</button><div id="files-${i}" style="display:none;margin-top:10px"></div>
 <label class="add ownerOnly" style="text-align:center;cursor:pointer;margin-top:10px">📄 + رفع PDF من الجهاز<input type="file" accept="application/pdf" multiple hidden onchange="addPdf(${i},this)"></label> <button class="add ownerOnly" onclick="addDrivePdf(${i})">☁️ + PDF من Google Drive</button></div></div>`).join(''):'<p style="text-align:center">ماكو مواد بعد</p>'}
 
-function toggleSubjectFiles(i){let el=document.getElementById('files-'+i);if(el.style.display=='block'){el.style.display='none';return}
-let n=String(subjects[i].ar).trim(),out=[];
-(subjects[i].pdfs||[]).forEach((p,j)=>out.push(`📄 PDF: ${p.name} <button class="edit" onclick="openPdf(${i},${j})">👁 فتح</button> <a class="dl" href="${p.data}" download="${p.name}">⬇ تحميل</a>`));
-try{lecs.forEach(l=>{if(String(l.subj||'').trim()==n)out.push(l.yt?`🎬 محاضرة يوتيوب: ${l.title} <a class="dl" href="https://youtu.be/${l.yt}" target="_blank">▶️ فتح</a>`:`🎬 محاضرة: ${l.title} <a class="dl" href="${l.data}" download="${l.title}">⬇ تحميل</a>`)})}catch(e){}
-try{qas.forEach(q=>{if(String(q.subj||'').trim()==n)out.push(`❓ سؤال: ${q.q}`)});qs.forEach(q=>{if(String(q.subj||'').trim()==n)out.push(`📄 ملف أسئلة: ${q.name} <a class="dl" href="${q.data}" download="${q.name}">⬇ تحميل</a>`)})}catch(e){}
-try{exams.forEach(e=>{if(String(e.subj||'').trim()==n)out.push(`📝 اختبار: ${e.q}`)})}catch(e){}
-try{imgs.forEach((x,k)=>{let o=typeof x=='string'?{src:x}:x;if(String(o.subj||'').trim()==n)out.push(`🔥 صورة تسخيت <a class="dl" href="${o.src}" download="taskheet-${k+1}.jpg">⬇ تحميل</a>`)})}catch(e){}
-try{finalSubs.filter(f=>String(f.ar).trim()==n).forEach(f=>(f.items||[]).forEach(x=>out.push(x.type=='yt'?`🎓 يوم الفاينل يوتيوب: ${x.name} <a class="dl" href="https://youtu.be/${x.yt}" target="_blank">▶️ فتح</a>`:`🎓 يوم الفاينل: ${x.name} <a class="dl" href="${x.data}" download="${x.name}">⬇ تحميل</a>`)))}catch(e){}
-el.innerHTML=out.length?out.join('<br>'):'ماكو ملفات بهاي المادة بعد';el.style.display='block'}
 function saveS(){store('subjects',subjects);render()}
 function addSubject(){let ar=prompt('اسم المادة بالعربي');if(!ar)return;subjects.push({ar,en:prompt('Subject name in English')||'',pdfs:[]});saveS()}
 function delS(i){subjects.splice(i,1);saveS()}
@@ -159,7 +149,7 @@ function linkGithub(){let t=prompt('الصق توكن GitHub مالك');if(t){lo
 let pushTimer;
 function pushData(){let token=localStorage.getItem('ghToken');if(!token||!document.body.classList.contains('owner'))return;
 clearTimeout(pushTimer);pushTimer=setTimeout(async()=>{
-let data={updated:Date.now(),subjects,qas,exams,lecs:lecs.filter(l=>l.yt||String(l.data||'').startsWith('http')),finalSubs:finalSubs.map(s=>({...s,items:(s.items||[]).filter(x=>x.type!='video'||String(x.data).startsWith('http'))})),imgs:imgs.slice(-30),quotes,secHidden};localStorage.setItem('lastSync',data.updated);
+let data={updated:Date.now(),subjects,qas,exams,lecs:lecs.filter(l=>l.yt||String(l.data||'').startsWith('http')),finalSubs:finalSubs.map(s=>({...s,items:(s.items||[]).filter(x=>x.type!='video'||String(x.data).startsWith('http'))})),imgs:imgs.slice(-30),quotes,secSubjects};localStorage.setItem('lastSync',data.updated);
 let content=btoa(unescape(encodeURIComponent(JSON.stringify(data))));
 let headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json'};
 let sha;let r=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+DATA_FILE,{headers});
@@ -176,7 +166,7 @@ if(d.exams){exams=d.exams;localStorage.setItem('exams',JSON.stringify(exams));dr
 if(d.lecs){lecs=d.lecs;localStorage.setItem('lectures',JSON.stringify(lecs));drawLecs()}
 if(d.finalSubs){finalSubs=d.finalSubs;localStorage.setItem('finalSubs',JSON.stringify(finalSubs));drawFinal()}
 if(d.imgs){imgs=d.imgs;localStorage.setItem('taskheetImgs',JSON.stringify(imgs));drawImgs()}
-if(d.secHidden){secHidden=d.secHidden;localStorage.setItem('secHidden',JSON.stringify(secHidden));drawFolders()}if(d.quotes){quotes=d.quotes;localStorage.setItem('quotes',JSON.stringify(quotes));if(typeof drawQuote=='function')drawQuote()}
+if(d.secSubjects){secSubjects=d.secSubjects;localStorage.setItem('secSubjects',JSON.stringify(secSubjects));drawFolders()}if(d.quotes){quotes=d.quotes;localStorage.setItem('quotes',JSON.stringify(quotes));if(typeof drawQuote=='function')drawQuote()}
 }catch(e){}}
 pullData();
 
@@ -205,21 +195,21 @@ function openFinalPdf(i,j){let p=finalSubs[i].items[j];let m=p.data.match(/[?&]i
 drawFinal();
 // مواد داخل كل قسم
 let secHidden=JSON.parse(localStorage.getItem('secHidden')||'{}');
-function folderNames(sec){return ['عام',...subjects.map(x=>x.ar).filter(n=>!(secHidden[sec]||[]).includes(n))]}
+function folderNames(sec){return ['عام',...(secSubjects[sec]||[])]}
 function drawFolders(){['lectures','questions','exams','taskheet'].forEach(sec=>{let el=document.getElementById('fold-'+sec);if(!el)return;if(!folderNames(sec).includes(cur[sec]))cur[sec]='عام';
 el.innerHTML='<h3>📚 المواد</h3>'+folderNames(sec).map(n=>`<button class="edit" style="${cur[sec]==n?'background:var(--accent);color:#111':''}" onclick="pickSub('${sec}','${n.replace(/'/g,"")}')">${n}</button>`).join(' ')
 +(cur[sec]!='عام'?`<button class="del ownerOnly" onclick="delSecSub('${sec}')">🗑 حذف مادة ${cur[sec]} من هذا القسم بس</button>`:'')+`<p>انت هسه بداخل مادة: <b>${cur[sec]}</b> — أي إضافة تسويها تنحط بداخلها</p><button class="add ownerOnly" onclick="addSecSub('${sec}')">+ إضافة مادة</button>`})}
 function pickSub(sec,n){cur[sec]=String(n).trim();drawFolders();[drawLecs,drawQAs,drawQs,drawExams,drawImgs].forEach(f=>{try{f()}catch(e){}})}
-function addSecSub(sec){let ar=prompt('اسم المادة');if(!ar)return;secHidden[sec]=(secHidden[sec]||[]).filter(n=>n!=ar);store('secHidden',secHidden);if(!subjects.some(x=>x.ar==ar)){subjects.push({ar,en:prompt('Subject name in English')||'',pdfs:[]});saveS()}cur[sec]=ar;drawFolders();pickSub(sec,ar)}
+function addSecSub(sec){let ar=prompt('اسم المادة');if(!ar)return;ar=ar.trim();secSubjects[sec]=secSubjects[sec]||[];if(!secSubjects[sec].includes(ar))secSubjects[sec].push(ar);store('secSubjects',secSubjects);cur[sec]=ar;drawFolders();pickSub(sec,ar);alert('انضافت مادة '+ar+' بهذا القسم بس')}
 
 function delSecSub(sec){let n=cur[sec];if(n=='عام')return;let names={lectures:'المحاضرات',questions:'الأسئلة',exams:'الاختبارات',taskheet:'تسخيت'};
 if(!confirm('تحذف مادة '+n+' من '+names[sec]+' بس؟ راح تنحذف وياها كل اللي بداخلها بهذا القسم، وتبقى بالمواد وباقي الأقسام'))return;
-secHidden[sec]=[...(secHidden[sec]||[]),n];
+secSubjects[sec]=(secSubjects[sec]||[]).filter(x=>x!=n);
 if(sec=='lectures'){lecs=lecs.filter(x=>(x.subj||'عام')!=n);store('lectures',lecs);drawLecs()}
 if(sec=='questions'){qas=qas.filter(x=>(x.subj||'عام')!=n);store('qas',qas);drawQAs();qs=qs.filter(x=>(x.subj||'عام')!=n);store('questionsFiles',qs);drawQs()}
 if(sec=='exams'){exams=exams.filter(x=>(x.subj||'عام')!=n);store('exams',exams);drawExams()}
 if(sec=='taskheet'){imgs=imgs.filter(x=>((typeof x=='string'?'عام':x.subj)||'عام')!=n);store('taskheetImgs',imgs);drawImgs()}
-cur[sec]='عام';store('secHidden',secHidden);drawFolders();pickSub(sec,'عام');alert('انحذفت مادة '+n+' من '+names[sec])}
+cur[sec]='عام';store('secSubjects',secSubjects);drawFolders();pickSub(sec,'عام');alert('انحذفت مادة '+n+' من '+names[sec])}
 // الصفحات والاقتباسات وعداد الوقت
 function showPage(id,el){drawFolders();document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==id));document.querySelectorAll('nav div').forEach(d=>d.classList.remove('on'));if(el)el.classList.add('on');window.scrollTo(0,0)}
 const DEFQ=['العلم في الصغر كالنقش على الحجر','من جدّ وجد، ومن زرع حصد','الوقت كالسيف إن لم تقطعه قطعك','اطلبوا العلم من المهد إلى اللحد','النجاح لا يأتي بالصدفة، بل بالتعب والمثابرة'];
