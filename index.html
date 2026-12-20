@@ -164,7 +164,7 @@ v.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;position:sticky;top
 <button class="edit" onclick="viewerGo(-1)">⬅ السابق</button>
 <button class="edit" onclick="viewerGo(1)">التالي ➡</button>
 <b id="viewerInfo" style="color:#fff"></b></div>
-<canvas id="viewerCanvas" style="width:100%;background:#fff;border-radius:12px"></canvas>
+<canvas id="viewerCanvas" style="width:100%;background:#fff;border-radius:12px"></canvas><div id="viewerFrame"></div>
 <div id="viewerText" style="color:#fff;white-space:pre-wrap;line-height:2;margin-top:14px"></div>`;
 viewerText=p.text||'';viewerDoc=null;viewerPage=1;
 if(String(p.data).startsWith('data:')){
@@ -173,7 +173,10 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/p
 viewerDoc=await pdfjsLib.getDocument({data:arr}).promise;
 if(!viewerText)viewerText=await extractPdfText(arr);
 renderViewerPage()}
-else if(!viewerText){document.getElementById('viewerText').textContent='هذا ملف Google Drive، اضغط 📝 تجهيز القراءة يم الملف مرة وحدة حتى يطلع نصه هنا وينقري ويترجم'}
+else{document.getElementById('viewerCanvas').style.display='none';
+let m=String(p.data).match(/[?&]id=([\w-]+)/)||String(p.data).match(/\/d\/([\w-]+)/);
+if(m)document.getElementById('viewerFrame').innerHTML='<iframe src="https://drive.google.com/file/d/'+m[1]+'/preview" style="width:100%;height:75vh;border:0;border-radius:12px;background:#fff" allow="autoplay"></iframe>';
+if(!viewerText)viewerText='حتى تشتغل قراءة النص والترجمة على هذا الملف، اضغط 📝 تجهيز القراءة يم الملف مرة وحدة واختار نفس الـPDF من جهازك'}
 document.getElementById('viewerText').textContent=viewerText}
 async function renderViewerPage(){if(!viewerDoc)return;
 let page=await viewerDoc.getPage(viewerPage);
