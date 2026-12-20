@@ -29,7 +29,7 @@ button{border:0;border-radius:14px;padding:9px 14px;font-weight:900;cursor:point
 .opt{display:block;width:100%;text-align:right;background:var(--card2);color:#fff;margin:8px 0;padding:13px}.opt.correct{background:#1faa4d!important}.opt.wrong{background:#d92b2b!important}
 video,iframe{width:100%;border-radius:14px;border:0;aspect-ratio:16/9}
 .ownerOnly{display:none!important}body.owner .ownerOnly{display:inline-block!important}body.owner .add.ownerOnly{display:block!important}
-#taskheet,#questions,#lectures,#exams{display:none;background:var(--card);border-radius:20px;padding:18px;margin:16px 0}
+#taskheet,#questions,#lectures,#exams{background:var(--card);border-radius:20px;padding:18px;margin:16px 0}
 #gallery{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}#gallery figure{margin:0}#gallery img{width:100%;border-radius:14px}
 #viewer{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99;align-items:center;justify-content:center}
 #viewer img{max-width:96%;max-height:85%}#viewer .x{position:absolute;top:18px;left:18px;background:#fff;font-size:22px;border-radius:50%;width:48px;height:48px}#viewer a{position:absolute;bottom:26px}
@@ -79,9 +79,9 @@ function applyTheme(i){let t=THEMES[i];for(let k of['bg','card','card2','accent'
 themeBtns.innerHTML=THEMES.map((t,j)=>`<button class="${j==i?'on':''}" style="background:linear-gradient(135deg,${t.card2} 50%,${t.accent} 50%)" onclick="applyTheme(${j})"></button>`).join(' ')}
 applyTheme(+localStorage.getItem('myTheme')||0);
 // المالك فقط: اضغط الاسم ٥ مرات واكتب الرمز
-const OWNER_PIN='2222';let clicks=0;
-ownerBtn.onclick=()=>{if(document.body.classList.contains('owner')){if(confirm('تخرج من وضع المالك؟'))document.body.classList.remove('owner');return}
-if(++clicks<5)return;clicks=0;if(prompt('رمز المالك')===OWNER_PIN){document.body.classList.add('owner');alert('انت بوضع المالك ✏️')}else alert('الرمز غلط')};
+const OWNER_PIN='2222';let clicks=0;if(localStorage.getItem('isOwner'))document.body.classList.add('owner');
+ownerBtn.onclick=()=>{if(document.body.classList.contains('owner')){if(confirm('تخرج من وضع المالك؟')){document.body.classList.remove('owner');localStorage.removeItem('isOwner')};return}
+if(++clicks<5)return;clicks=0;if(prompt('رمز المالك')===OWNER_PIN){document.body.classList.add('owner');alert('انت بوضع المالك ✏️');localStorage.setItem('isOwner','1')}else alert('الرمز غلط')};
 function toggleSec(id){let el=document.getElementById(id);el.style.display=el.style.display=='block'?'none':'block';if(el.style.display=='block')el.scrollIntoView()}
 function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert('الملف جبير، استخدم Google Drive')}if(typeof pushData=='function')pushData()}
 // المواد PDF
@@ -142,7 +142,7 @@ function linkGithub(){let t=prompt('الصق توكن GitHub مالك');if(t){lo
 let pushTimer;
 function pushData(){let token=localStorage.getItem('ghToken');if(!token||!document.body.classList.contains('owner'))return;
 clearTimeout(pushTimer);pushTimer=setTimeout(async()=>{
-let data={subjects,qas,exams,lecs:lecs.filter(l=>l.yt),imgs:imgs.slice(-30),quotes};
+let data={updated:Date.now(),subjects,qas,exams,lecs:lecs.filter(l=>l.yt),imgs:imgs.slice(-30),quotes};localStorage.setItem('lastSync',data.updated);
 let content=btoa(unescape(encodeURIComponent(JSON.stringify(data))));
 let headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json'};
 let sha;let r=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+DATA_FILE,{headers});
