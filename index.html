@@ -35,29 +35,43 @@ video,iframe{width:100%;border-radius:14px;border:0;aspect-ratio:16/9}
 #viewer img{max-width:96%;max-height:85%}#viewer .x{position:absolute;top:18px;left:18px;background:#fff;font-size:22px;border-radius:50%;width:48px;height:48px}#viewer a{position:absolute;bottom:26px}
 nav{position:fixed;bottom:0;right:0;left:0;background:var(--nav);display:flex;justify-content:space-around;padding:12px 4px;text-align:center;font-size:12px;z-index:60}
 nav span{display:block;font-size:11px;color:#bbb}nav .on{color:var(--accent)}
-body.fast *{animation:none!important}body.fast .lights,body.fast #snowCanvas{display:none!important}html{scroll-behavior:auto}</style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#07162e"></head><body>
+body.fast *{animation:none!important}body.fast .lights,body.fast #snowCanvas{display:none!important}html{scroll-behavior:auto}.page{display:none}.page.on{display:block}
+.quoteCard{background:linear-gradient(135deg,var(--card2),var(--card));border:2px solid var(--accent);border-radius:22px;padding:22px;margin:14px 0;text-align:center}
+.quoteCard .q{font-size:24px;line-height:1.9}.quoteCard .a{color:var(--accent);margin-top:8px}
+.clockCard{background:var(--card);border-radius:22px;padding:18px;margin:14px 0;text-align:center}
+.clockCard .t{font-size:44px;color:var(--accent);direction:ltr}.clockCard .d{opacity:.85}
+nav div{cursor:pointer}
+</style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#07162e"></head><body>
 <canvas id="snowCanvas"></canvas><div class="lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-<section class="hero"><div class="owner" id="ownerBtn">Ali Qahtan22</div><div><div class="lime">❄ WINTER EDITION 🎄</div><h1>تقنيات الذكاء الاصطناعي</h1><p class="lime">Artificial Intelligence Techniques</p><p>تعلّم • طوّر مهاراتك • اصنع مستقبلك</p></div></section>
+<section class="hero"><div class="owner" id="ownerBtn">Ali Qahtan22</div><div><div class="lime">❄ WINTER EDITION 🎄</div><h1>تقنيات الذكاء الاصطناعي</h1><p class="lime">Artificial Intelligence Techniques</p><p style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Neue',sans-serif;font-weight:900;font-size:22px;letter-spacing:.2px">كُن كالبحر: يبتلع العاصفة ثم يلمع كأن شيئاً لم يكن</p></div></section>
+<section id="home" class="page on">
+<div class="clockCard"><div>⏰ عداد الوقت</div><div class="t" id="clock">--:--:--</div><div class="d" id="dateLine"></div>
+<div style="margin-top:12px">⏱️ وقت المذاكرة: <b id="studyT" style="direction:ltr;display:inline-block">00:00:00</b></div>
+<button class="edit" onclick="studyToggle()" id="studyBtn">▶️ ابدأ المذاكرة</button> <button class="edit" onclick="studyReset()">↺ تصفير</button></div>
+<div class="quoteCard"><div>💬 اقتباس اليوم</div><div class="q" id="quoteTxt"></div><div class="a" id="quoteBy"></div>
+<button class="edit" onclick="nextQuote()">اقتباس ثاني ↻</button>
+<button class="add ownerOnly" onclick="addQuote()">+ إضافة اقتباس</button>
+<button class="del ownerOnly" onclick="delQuote()">🗑 حذف هذا الاقتباس</button></div>
 <div class="themes"><b>🎨 السمات — غيّر الألوان على ذوقك</b><span id="themeBtns"></span><button class="edit" onclick="toggleFast()">⚡ تصفح سريع</button></div>
-<button class="add ownerOnly" onclick="linkGithub()">🔑 ربط GitHub حتى يظهر عند الكل</button><div class="head"><div><div class="lime">YOUR LEARNING SPACE</div><h2>المواد الدراسية</h2></div><div class="pill" id="num"></div></div>
+<button class="add ownerOnly" onclick="linkGithub()">🔑 ربط GitHub حتى يظهر عند الكل</button></section><section id="subjectsPage" class="page"><div class="head"><div><div class="lime">YOUR LEARNING SPACE</div><h2>المواد الدراسية</h2></div><div class="pill" id="num"></div></div>
 <div id="list"></div><button class="add ownerOnly" onclick="addSubject()">+ إضافة مادة</button>
 
-<section id="lectures"><h2>🎬 المحاضرات</h2><p>فيديو أو رابط يوتيوب — المشاهدة والتحميل للجميع</p>
+</section><section id="lectures" class="page"><h2>🎬 المحاضرات</h2><p>فيديو أو رابط يوتيوب — المشاهدة والتحميل للجميع</p>
 <label class="add ownerOnly" style="text-align:center;cursor:pointer">+ رفع فيديو<input type="file" accept="video/*" multiple hidden onchange="uploadVids(this)"></label>
 <button class="add ownerOnly" style="margin-top:10px" onclick="addYoutube()">▶️ إضافة رابط يوتيوب</button><div id="lecList"></div></section>
 
-<section id="questions"><h2>❓ أسئلة</h2><p>سؤال وجواب — التحميل للجميع</p>
+<section id="questions" class="page"><h2>❓ أسئلة</h2><p>سؤال وجواب — التحميل للجميع</p>
 <button class="add ownerOnly" onclick="addQA()">+ إضافة سؤال وجواب</button><div id="qaList"></div>
 <label class="add ownerOnly" style="text-align:center;cursor:pointer;margin-top:12px">+ رفع أسئلة (صورة أو PDF)<input type="file" accept="image/*,application/pdf" multiple hidden onchange="uploadQs(this)"></label><div id="qList"></div></section>
 
-<section id="exams"><h2>📝 الاختبارات</h2><p>اختر جوابك: الصح أخضر والغلط أحمر</p>
+<section id="exams" class="page"><h2>📝 الاختبارات</h2><p>اختر جوابك: الصح أخضر والغلط أحمر</p>
 <button class="add ownerOnly" onclick="addExam()">+ إضافة سؤال اختبار</button><div id="examList"></div></section>
 
-<section id="taskheet"><h2>🔥 تسخيت</h2><p>صور التسخيت — عدد غير محدد، والتحميل للجميع</p>
+<section id="taskheet" class="page"><h2>🔥 تسخيت</h2><p>صور التسخيت — عدد غير محدد، والتحميل للجميع</p>
 <label class="add ownerOnly" style="text-align:center;cursor:pointer">+ رفع صور<input type="file" accept="image/*" multiple hidden onchange="uploadImgs(this)"></label><div id="gallery"></div></section>
 
 <div id="viewer"><button class="x" onclick="viewer.style.display='none'">✕</button><img id="viewerImg"><a class="dl" id="viewerDl" download>⬇ تحميل الصورة</a></div>
-<nav><div>⌂<br>الرئيسية<span>Home</span></div><div class="on">☰<br>المواد<span>Subjects</span></div><div onclick="toggleSec('lectures')" style="cursor:pointer">🎬<br>المحاضرات</div><div onclick="toggleSec('questions')" style="cursor:pointer">❓<br>أسئلة</div><div onclick="toggleSec('exams')" style="cursor:pointer">📝<br>الاختبارات</div><div onclick="toggleSec('taskheet')" style="cursor:pointer">🔥<br>تسخيت</div><div>👤<br>حسابي<span>Ali Qahtan22</span></div></nav>
+<nav><div class="on" onclick="showPage('home',this)">⌂<br>الرئيسية<span>Home</span></div><div onclick="showPage('subjectsPage',this)">☰<br>المواد<span>Subjects</span></div><div onclick="showPage('lectures',this)" style="cursor:pointer">🎬<br>المحاضرات</div><div onclick="showPage('questions',this)" style="cursor:pointer">❓<br>أسئلة</div><div onclick="showPage('exams',this)" style="cursor:pointer">📝<br>الاختبارات</div><div onclick="showPage('taskheet',this)" style="cursor:pointer">🔥<br>تسخيت</div><div>👤<br>حسابي<span>Ali Qahtan22</span></div></nav>
 <script>
 
 const THEMES=[{bg:'#070b1d',card:'#24103f',card2:'#3b1d63',accent:'#b7f34a',nav:'#1c0b33'},{bg:'#0a1428',card:'#12233f',card2:'#1b3358',accent:'#ffd166',nav:'#0d1b33'},{bg:'#1d0a18',card:'#38142c',card2:'#55203f',accent:'#ff9ecb',nav:'#2a0f22'},{bg:'#06180f',card:'#0d2b1a',card2:'#16402a',accent:'#7CFC9A',nav:'#092114'},{bg:'#000',card:'#161616',card2:'#262626',accent:'#fff',nav:'#0d0d0d'}];
@@ -128,20 +142,35 @@ function linkGithub(){let t=prompt('الصق توكن GitHub مالك');if(t){lo
 let pushTimer;
 function pushData(){let token=localStorage.getItem('ghToken');if(!token||!document.body.classList.contains('owner'))return;
 clearTimeout(pushTimer);pushTimer=setTimeout(async()=>{
-let data={updated:Date.now(),subjects,qas,exams,lecs:lecs.filter(l=>l.yt),imgs:imgs.slice(-30)};localStorage.setItem('lastSync',data.updated);
+let data={subjects,qas,exams,lecs:lecs.filter(l=>l.yt),imgs:imgs.slice(-30),quotes};
 let content=btoa(unescape(encodeURIComponent(JSON.stringify(data))));
 let headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json'};
 let sha;let r=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+DATA_FILE,{headers});
 if(r.ok)sha=(await r.json()).sha;
 let res=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+DATA_FILE,{method:'PUT',headers,body:JSON.stringify({message:'تحديث البيانات',content,sha})});
 if(!res.ok)alert('ما انحفظ عند الكل، تأكد من التوكن')},800)}
-async function pullData(){try{let r=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+DATA_FILE+'?t='+Date.now(),{headers:{Accept:'application/vnd.github.raw'},cache:'no-store'});
+async function pullData(){try{let r=await fetch('https://raw.githubusercontent.com/'+REPO+'/main/'+DATA_FILE+'?t='+Date.now());
 if(!r.ok)return;let d=await r.json();
-if(d.updated&&d.updated<=+(localStorage.getItem('lastSync')||0))return;
-if(d.updated)localStorage.setItem('lastSync',d.updated);
 if(d.subjects){subjects=d.subjects;render()}if(d.qas){qas=d.qas;drawQAs()}if(d.exams){exams=d.exams;drawExams()}
-if(d.lecs){lecs=d.lecs;drawLecs()}if(d.imgs){imgs=d.imgs;drawImgs()}}catch(e){}}
+if(d.lecs){lecs=d.lecs;drawLecs()}if(d.imgs&&d.imgs.length){imgs=d.imgs;drawImgs()}}catch(e){}}
 pullData();
+// الصفحات والاقتباسات وعداد الوقت
+function showPage(id,el){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==id));document.querySelectorAll('nav div').forEach(d=>d.classList.remove('on'));if(el)el.classList.add('on');window.scrollTo(0,0)}
+const DEFQ=['العلم في الصغر كالنقش على الحجر','من جدّ وجد، ومن زرع حصد','الوقت كالسيف إن لم تقطعه قطعك','اطلبوا العلم من المهد إلى اللحد','النجاح لا يأتي بالصدفة، بل بالتعب والمثابرة'];
+let quotes=(JSON.parse(localStorage.getItem('quotes')||'[]')).filter(x=>!DEFQ.includes(x.q));
+let qi=quotes.length?new Date().getDate()%quotes.length:0;
+function drawQuote(){if(!quotes.length){quoteTxt.textContent='بعد ما ضفت اقتباسات';quoteBy.textContent='';return}qi%=quotes.length;quoteTxt.textContent='«'+quotes[qi].q+'»';quoteBy.textContent=quotes[qi].a?'— '+quotes[qi].a:''}
+function nextQuote(){if(!quotes.length)return;qi=(qi+1)%quotes.length;drawQuote()}
+function addQuote(){let q=prompt('اكتب الاقتباس');if(!q)return;let a=prompt('منو قائله؟ (اختياري)')||'';quotes.push({q,a});qi=quotes.length-1;store('quotes',quotes);drawQuote()}
+function delQuote(){if(!quotes.length)return;quotes.splice(qi,1);store('quotes',quotes);drawQuote()}
+drawQuote();setInterval(nextQuote,30000);
+function tick(){let n=new Date();clock.textContent=n.toLocaleTimeString('en-GB');dateLine.textContent=n.toLocaleDateString('ar-IQ',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+tick();setInterval(tick,1000);
+let studySec=+(localStorage.getItem('studySec')||0),studyRun=null;
+function drawStudy(){let h=String(Math.floor(studySec/3600)).padStart(2,'0'),m=String(Math.floor(studySec%3600/60)).padStart(2,'0'),x=String(studySec%60).padStart(2,'0');studyT.textContent=h+':'+m+':'+x}
+function studyToggle(){if(studyRun){clearInterval(studyRun);studyRun=null;studyBtn.textContent='▶️ أكمل المذاكرة'}else{studyRun=setInterval(()=>{studySec++;localStorage.setItem('studySec',studySec);drawStudy()},1000);studyBtn.textContent='⏸️ إيقاف'}}
+function studyReset(){studySec=0;localStorage.setItem('studySec',0);drawStudy()}
+drawStudy();
 // ثلج خفيف
 let c=snowCanvas,x=c.getContext('2d'),flakes=[];function resize(){c.width=innerWidth;c.height=innerHeight}resize();addEventListener('resize',resize);
 for(let i=0;i<30;i++)flakes.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*1.6+.8,s:Math.random()*.4+.2});
