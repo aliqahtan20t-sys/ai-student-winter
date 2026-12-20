@@ -254,7 +254,7 @@ let p=subjects[i].pdfs[j];
 if(typeof pdfjsLib=='undefined'){alert('انتظر ثواني وحاول مرة ثانية');return}
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 if(p.text){speakAI(p.text);return}
-alert('جاي أجهز القراءة... اضغط 🔊 مرة ثانية حتى توقفها');
+ttsStatus('🔊 جاي أجهز القراءة...');
 let arr;
 if(String(p.data).startsWith('data:')){let bin=atob(p.data.split(',')[1]);arr=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)arr[k]=bin.charCodeAt(k)}
 else{let m=String(p.data).match(/[?&]id=([\w-]+)/)||String(p.data).match(/\/d\/([\w-]+)/);
@@ -306,25 +306,22 @@ let pct=Math.round((rate-1)*100);let rateStr=(pct>=0?'+':'')+pct+'%';
 ws.send('X-RequestId:'+crypto.randomUUID().replace(/-/g,'')+'\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:'+ts+'Z\r\nPath:ssml\r\n\r\n<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="ar-SA"><voice name="'+voice+'"><prosody rate="'+rateStr+'">'+esc+'</prosody></voice></speak>')};
 ws.onmessage=e=>{if(typeof e.data=='string'){if(e.data.includes('Path:turn.end')){done=true;ws.close();res(new Blob(parts,{type:'audio/mpeg'}))}}
 else{let buf=new Uint8Array(e.data);let hlen=(buf[0]<<8)|buf[1];parts.push(buf.slice(2+hlen))}}})}
-async function speakAI(text){aiStop=false;
+async function speakAI(text){aiStop=false;speechSynthesis.cancel();
 let gender=localStorage.getItem('ttsGender')||'female';
 let rate=+(localStorage.getItem('ttsRate')||1);
 let sentences=text.match(/[^.!؟?؛\n]+[.!؟?؛]?/g)||[text];
 let chunks=[];
-sentences.forEach(c=>{c=c.trim();if(!c)return;
+sentences.forEach(c=>{c=c.trim();if(c.length<2)return;
 let ar=(c.match(/[\u0600-\u06FF]/g)||[]).length,en=(c.match(/[A-Za-z]/g)||[]).length;
-let lang=ar>=en?'ar':'en';
-while(c.length>180){let cut=c.lastIndexOf(' ',180);if(cut<50)cut=180;chunks.push({lang,text:c.slice(0,cut)});c=c.slice(cut).trim()}
-if(c)chunks.push({lang,text:c})});
+chunks.push({lang:ar>=en?'ar':'en',text:c})});
+ttsStatus('🔊 جاي ينطق بالعربي والإنكليزي... اضغط استمع حتى توقف');
 for(let g of chunks){if(aiStop)break;
-ttsStatus('🔊 جاي يقرأ... اضغط استمع حتى توقف');
-let url='https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl='+g.lang+'&q='+encodeURIComponent(g.text);
-let ok=await new Promise(r=>{if(!aiAudio)aiAudio=new Audio();
-aiAudio.src=url;aiAudio.preservesPitch=false;
-aiAudio.playbackRate=rate*(gender=='male'?0.82:1.05);
-aiAudio.onended=()=>r(true);aiAudio.onerror=()=>r(false);
-aiAudio.play().then(()=>{}).catch(()=>r(false))});
-if(!ok&&!aiStop){ttsStatus('🔊 جاي يقرأ بصوت الجهاز...');await speakDevice(g.text,g.lang,gender,rate)}}
+await new Promise(r=>{let u=new SpeechSynthesisUtterance(g.text);
+u.lang=g.lang=='ar'?'ar-SA':'en-US';u.rate=rate;u.pitch=gender=='male'?0.6:1.35;
+let v=pickVoice(speechSynthesis.getVoices(),u.lang);if(v)u.voice=v;
+let done=false;let fin=()=>{if(!done){done=true;r()}};
+u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);
+setTimeout(()=>{if(!speechSynthesis.speaking&&!speechSynthesis.pending)fin()},3000)})}
 ttsStatus('')}
 function speakDevice(text,lang,gender,rate){return new Promise(r=>{
 let u=new SpeechSynthesisUtterance(text);u.lang=lang=='ar'?'ar-SA':'en-US';u.rate=rate;
