@@ -39,7 +39,7 @@ body.fast *{animation:none!important}body.fast .lights,body.fast #snowCanvas{dis
 <canvas id="snowCanvas"></canvas><div class="lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <section class="hero"><div class="owner" id="ownerBtn">Ali Qahtan22</div><div><div class="lime">❄ WINTER EDITION 🎄</div><h1>تقنيات الذكاء الاصطناعي</h1><p class="lime">Artificial Intelligence Techniques</p><p>تعلّم • طوّر مهاراتك • اصنع مستقبلك</p></div></section>
 <div class="themes"><b>🎨 السمات — غيّر الألوان على ذوقك</b><span id="themeBtns"></span><button class="edit" onclick="toggleFast()">⚡ تصفح سريع</button></div>
-<div class="head"><div><div class="lime">YOUR LEARNING SPACE</div><h2>المواد الدراسية</h2></div><div class="pill" id="num"></div></div>
+<button class="add ownerOnly" onclick="linkGithub()">🔑 ربط GitHub حتى يظهر عند الكل</button><div class="head"><div><div class="lime">YOUR LEARNING SPACE</div><h2>المواد الدراسية</h2></div><div class="pill" id="num"></div></div>
 <div id="list"></div><button class="add ownerOnly" onclick="addSubject()">+ إضافة مادة</button>
 
 <section id="lectures"><h2>🎬 المحاضرات</h2><p>فيديو أو رابط يوتيوب — المشاهدة والتحميل للجميع</p>
@@ -69,7 +69,7 @@ const OWNER_PIN='2222';let clicks=0;
 ownerBtn.onclick=()=>{if(document.body.classList.contains('owner')){if(confirm('تخرج من وضع المالك؟'))document.body.classList.remove('owner');return}
 if(++clicks<5)return;clicks=0;if(prompt('رمز المالك')===OWNER_PIN){document.body.classList.add('owner');alert('انت بوضع المالك ✏️')}else alert('الرمز غلط')};
 function toggleSec(id){let el=document.getElementById(id);el.style.display=el.style.display=='block'?'none':'block';if(el.style.display=='block')el.scrollIntoView()}
-function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert('الملف جبير، ما انحفظ')}}
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert('الملف جبير، استخدم Google Drive')}if(typeof pushData=='function')pushData()}
 // المواد PDF
 let subjects=JSON.parse(localStorage.getItem('subjects')||'[]').filter(s=>s.ar!=='مبادئ الهندسة الكهربائية');localStorage.setItem('subjects',JSON.stringify(subjects));
 function render(){num.textContent=subjects.length+' مواد';list.innerHTML=subjects.length?subjects.map((s,i)=>`<div class="card"><h3>${s.ar}</h3><small>${s.en}</small>
@@ -122,6 +122,24 @@ function openPdf(i,j){let p=subjects[i].pdfs[j];let m=p.data.match(/[?&]id=([\w-
 if(m){window.open('https://drive.google.com/file/d/'+m[1]+'/view','_blank');return}
 let parts=p.data.split(','),bin=atob(parts[1]),arr=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)arr[k]=bin.charCodeAt(k);
 window.open(URL.createObjectURL(new Blob([arr],{type:'application/pdf'})),'_blank')}
+// مزامنة GitHub: الكل يقرأ، والمالك يكتب بالتوكن
+const REPO='aliqahtan20t-sys/ai-student-winter',DATA_FILE='ali-data.json';
+function linkGithub(){let t=prompt('الصق توكن GitHub مالك');if(t){localStorage.setItem('ghToken',t.trim());pushData();alert('انربط، هسه إضافاتك تظهر عند الكل')}}
+let pushTimer;
+function pushData(){let token=localStorage.getItem('ghToken');if(!token||!document.body.classList.contains('owner'))return;
+clearTimeout(pushTimer);pushTimer=setTimeout(async()=>{
+let data={subjects,qas,exams,lecs:lecs.filter(l=>l.yt),imgs:imgs.slice(-30)};
+let content=btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+let headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json'};
+let sha;let r=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+DATA_FILE,{headers});
+if(r.ok)sha=(await r.json()).sha;
+let res=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+DATA_FILE,{method:'PUT',headers,body:JSON.stringify({message:'تحديث البيانات',content,sha})});
+if(!res.ok)alert('ما انحفظ عند الكل، تأكد من التوكن')},800)}
+async function pullData(){try{let r=await fetch('https://raw.githubusercontent.com/'+REPO+'/main/'+DATA_FILE+'?t='+Date.now());
+if(!r.ok)return;let d=await r.json();
+if(d.subjects){subjects=d.subjects;render()}if(d.qas){qas=d.qas;drawQAs()}if(d.exams){exams=d.exams;drawExams()}
+if(d.lecs){lecs=d.lecs;drawLecs()}if(d.imgs&&d.imgs.length){imgs=d.imgs;drawImgs()}}catch(e){}}
+pullData();
 // ثلج خفيف
 let c=snowCanvas,x=c.getContext('2d'),flakes=[];function resize(){c.width=innerWidth;c.height=innerHeight}resize();addEventListener('resize',resize);
 for(let i=0;i<30;i++)flakes.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*1.6+.8,s:Math.random()*.4+.2});
