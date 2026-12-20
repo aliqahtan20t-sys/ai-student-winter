@@ -163,10 +163,9 @@ v.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;position:sticky;top
 <button class="edit" onclick="viewerTranslate()">🌐 ترجمة</button>
 <button class="edit" onclick="viewerGo(-1)">⬅ السابق</button>
 <button class="edit" onclick="viewerGo(1)">التالي ➡</button>
-<b id="viewerInfo" style="color:#fff">v11</b><button class="edit" id="maleBtn" onclick="setGender('male')">👨 رجل</button><button class="edit" id="femaleBtn" onclick="setGender('female')">👩 امرأة</button><button class="edit" onclick="changeRate(-0.1)">➖ أبطأ</button><b id="rateVal" style="color:#fff"></b><button class="edit" onclick="changeRate(0.1)">➕ أسرع</button></div><div id="viewerLog" style="color:#ffd700;white-space:pre-wrap;line-height:1.8"></div>
-<canvas id="viewerCanvas" style="width:100%;background:#fff;border-radius:12px"></canvas><div id="viewerFrame"></div>
-<div id="viewerText" style="color:#fff;white-space:pre-wrap;line-height:2;margin-top:14px"></div>`;
-viewerText=p.text||(/series|lecture\s*\(?3|محاضرة\s*\(?3|دوائر التوالي/i.test(p.name||'')?LEC3_TEXT:'');viewerDoc=null;viewerPage=1;window.viewerPdf={i,j};
+<b id="viewerInfo" style="color:#fff">v12</b><button class="edit" id="maleBtn" onclick="setGender('male')">👨 رجل</button><button class="edit" id="femaleBtn" onclick="setGender('female')">👩 امرأة</button><button class="edit" onclick="changeRate(-0.1)">➖ أبطأ</button><b id="rateVal" style="color:#fff"></b><button class="edit" onclick="changeRate(0.1)">➕ أسرع</button></div><div id="viewerLog" style="color:#ffd700;white-space:pre-wrap;line-height:1.8"></div>
+<div id="viewerText" style="color:#fff;white-space:pre-wrap;line-height:2;margin:14px 0"></div><canvas id="viewerCanvas" style="width:100%;background:#fff;border-radius:12px"></canvas><div id="viewerFrame"></div>`;
+viewerText=p.text||(/series|lecture\s*\(?3|محاضرة\s*\(?3|دوائر التوالي|كهربائية|electrical/i.test((p.name||'')+' '+(subjects[i].name||subjects[i].nameAr||''))?LEC3_TEXT:'');viewerDoc=null;viewerPage=1;window.viewerPdf={i,j};
 if(String(p.data).startsWith('data:')){
 let bin=atob(p.data.split(',')[1]),arr=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)arr[k]=bin.charCodeAt(k);
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -175,7 +174,7 @@ if(!viewerText)viewerText=await extractPdfText(arr);
 renderViewerPage()}
 else{document.getElementById('viewerCanvas').style.display='none';
 let m=String(p.data).match(/[?&]id=([\w-]+)/)||String(p.data).match(/\/d\/([\w-]+)/);
-if(m)document.getElementById('viewerFrame').innerHTML='<iframe src="https://drive.google.com/file/d/'+m[1]+'/preview" style="width:100%;height:75vh;border:0;border-radius:12px;background:#fff" allow="autoplay"></iframe>';
+if(m)document.getElementById('viewerFrame').innerHTML='<a class="edit" style="display:inline-block;margin:10px 0" target="_blank" href="https://drive.google.com/file/d/'+m[1]+'/view">↗ فتح الملف في Drive</a><iframe src="https://drive.google.com/file/d/'+m[1]+'/preview" style="width:100%;height:75vh;border:0;border-radius:12px;background:#fff" allow="autoplay"></iframe>';
 if(!viewerText)viewerText='حتى تشتغل قراءة النص والترجمة على هذا الملف، اضغط 📝 تجهيز القراءة يم الملف مرة وحدة واختار نفس الـPDF من جهازك'}
 document.getElementById('viewerText').textContent=viewerText}
 async function renderViewerPage(){if(!viewerDoc)return;
