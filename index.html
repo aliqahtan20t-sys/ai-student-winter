@@ -53,7 +53,7 @@ nav div{cursor:pointer;flex:1 1 0;min-width:0;line-height:1.5;white-space:nowrap
 <button class="del ownerOnly" onclick="delQuote()">🗑 حذف هذا الاقتباس</button></div>
 <div class="themes"><b>🎨 السمات — غيّر الألوان على ذوقك</b><span id="themeBtns"></span><button class="edit" onclick="toggleFast()">⚡ تصفح سريع</button></div>
 <button class="add ownerOnly" onclick="linkGithub()">🔑 ربط GitHub حتى يظهر عند الكل</button></section><section id="subjectsPage" class="page"><div class="head"><div><div class="lime">YOUR LEARNING SPACE</div><h2>المواد الدراسية</h2></div><div class="pill" id="num"></div></div>
-<button class="add ownerOnly" onclick="linkGithub()">🔑 ربط GitHub حتى يظهر عند الكل</button><div id="list"></div><button class="add ownerOnly" onclick="addSubject()">+ إضافة مادة</button>
+<button class="add ownerOnly" onclick="linkGithub()">🔑 ربط GitHub حتى يظهر عند الكل</button><button class="add ownerOnly" onclick="addSubject()">+ إضافة مادة</button><div id="list"></div>
 
 </section><section id="lectures" class="page"><h2>🎬 المحاضرات</h2><p>فيديو أو رابط يوتيوب — المشاهدة والتحميل للجميع</p><div id="fold-lectures"></div>
 <label class="add ownerOnly" style="text-align:center;cursor:pointer">+ رفع فيديو<input type="file" accept="video/*" multiple hidden onchange="uploadVids(this)"></label>
@@ -87,7 +87,8 @@ function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert
 // المواد PDF
 let subjects=JSON.parse(localStorage.getItem('subjects')||'[]').filter(s=>s.ar!=='مبادئ الهندسة الكهربائية');localStorage.setItem('subjects',JSON.stringify(subjects));
 let secSubjects=JSON.parse(localStorage.getItem('secSubjects')||'null');
-if(!secSubjects){let seed=subjects.map(x=>x.ar);secSubjects={lectures:[...seed],questions:[...seed],exams:[...seed],taskheet:[...seed]};localStorage.setItem('secSubjects',JSON.stringify(secSubjects))}
+if(!localStorage.getItem('secSubjectsReset')){secSubjects={lectures:[],questions:[],exams:[],taskheet:[]};localStorage.setItem('secSubjects',JSON.stringify(secSubjects));localStorage.setItem('secSubjectsReset','1')}
+if(!secSubjects)secSubjects={lectures:[],questions:[],exams:[],taskheet:[]}
 function render(){num.textContent=subjects.length+' مواد';list.innerHTML=subjects.length?subjects.map((s,i)=>`<div class="card"><h3>${s.ar}</h3><small>${s.en}</small>
 <div>${(s.pdfs||[]).map((p,j)=>`📄 ${p.name} <button class="edit" onclick="openPdf(${i},${j})">👁 فتح سريع</button> <a class="dl" href="${p.data}" download="${p.name}">⬇ تحميل</a> <button class="del ownerOnly" onclick="delPdf(${i},${j})">🗑 حذف</button>`).join('<br>')||'No PDF files yet'}</div>
 <div style="margin-top:10px"><button class="edit ownerOnly" onclick="renameS(${i})">✏️ تعديل</button> <button class="del ownerOnly" onclick="delS(${i})">🗑 حذف</button>
@@ -168,9 +169,10 @@ if(d.exams){exams=d.exams;localStorage.setItem('exams',JSON.stringify(exams));dr
 if(d.lecs){lecs=d.lecs;localStorage.setItem('lectures',JSON.stringify(lecs));drawLecs()}
 if(d.finalSubs){finalSubs=d.finalSubs;localStorage.setItem('finalSubs',JSON.stringify(finalSubs));drawFinal()}
 if(d.imgs){imgs=d.imgs;localStorage.setItem('taskheetImgs',JSON.stringify(imgs));drawImgs()}
-if(d.secSubjects){secSubjects=d.secSubjects;localStorage.setItem('secSubjects',JSON.stringify(secSubjects));drawFolders()}if(d.quotes){quotes=d.quotes;localStorage.setItem('quotes',JSON.stringify(quotes));if(typeof drawQuote=='function')drawQuote()}
+if(d.secSubjects&&localStorage.getItem('secSubjectsPushed')){secSubjects=d.secSubjects;localStorage.setItem('secSubjects',JSON.stringify(secSubjects));drawFolders()}if(d.quotes){quotes=d.quotes;localStorage.setItem('quotes',JSON.stringify(quotes));if(typeof drawQuote=='function')drawQuote()}
 }catch(e){}}
 pullData();
+setTimeout(()=>{if(!localStorage.getItem('secSubjectsPushed')){localStorage.setItem('secSubjectsPushed','1');if(typeof pushData=='function')pushData()}},2000);
 
 // يوم الفاينل
 let finalSubs=JSON.parse(localStorage.getItem('finalSubs')||'[]');
