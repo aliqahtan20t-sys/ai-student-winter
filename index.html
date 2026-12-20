@@ -41,7 +41,8 @@ body.fast *{animation:none!important}body.fast .lights,body.fast #snowCanvas{dis
 .clockCard{background:var(--card);border-radius:22px;padding:18px;margin:14px 0;text-align:center}
 .clockCard .t{font-size:44px;color:var(--accent);direction:ltr}.clockCard .d{opacity:.85}
 nav div{cursor:pointer;flex:1 1 0;min-width:0;line-height:1.5;white-space:nowrap}
-</style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#07162e"></head><body>
+</style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#07162e"><script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head><body>
 <canvas id="snowCanvas"></canvas><div class="lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <section id="home" class="page on"><section class="hero"><div class="owner" id="ownerBtn">Ali Qahtan22</div><div><div class="lime">❄ WINTER EDITION 🎄</div><h1 style="font-size:13px;margin:8px 0 2px">تقنيات الذكاء الاصطناعي <span style="direction:ltr;display:inline-block">B</span></h1><p class="lime" style="font-size:13px;margin-top:2px">Artificial Intelligence Techniques</p></div></section>
 <div class="clockCard"><div>⏰ عداد الوقت</div><div class="t" id="clock">--:--:--</div><div class="d" id="dateLine"></div>
@@ -53,7 +54,14 @@ nav div{cursor:pointer;flex:1 1 0;min-width:0;line-height:1.5;white-space:nowrap
 <button class="del ownerOnly" onclick="delQuote()">🗑 حذف هذا الاقتباس</button></div>
 <div class="themes"><b>🎨 السمات — غيّر الألوان على ذوقك</b><span id="themeBtns"></span><button class="edit" onclick="toggleFast()">⚡ تصفح سريع</button></div>
 <button class="add ownerOnly" onclick="linkGithub()">🔑 ربط GitHub حتى يظهر عند الكل</button></section><section id="subjectsPage" class="page"><div class="head"><div><div class="lime">YOUR LEARNING SPACE</div><h2>المواد الدراسية</h2></div><div class="pill" id="num"></div></div>
-<button class="add ownerOnly" onclick="linkGithub()">🔑 ربط GitHub حتى يظهر عند الكل</button><button class="add ownerOnly" onclick="addSubject()">+ إضافة مادة</button><div id="list"></div>
+<button class="add ownerOnly" onclick="linkGithub()">🔑 ربط GitHub حتى يظهر عند الكل</button><button class="add ownerOnly" onclick="addSubject()">+ إضافة مادة</button>
+<div class="card" style="margin-top:10px"><b>🔊 صوت قراءة PDF</b>
+<div style="margin-top:10px"><button class="edit" onclick="ttsSetGender('auto')">تلقائي</button>
+<button class="edit" onclick="ttsSetGender('male')">👨 صوت رجل</button>
+<button class="edit" onclick="ttsSetGender('female')">👩 صوت امرأة</button></div>
+<div style="margin-top:10px">السرعة: <button class="edit" onclick="ttsSpeed(-0.25)">➖ أبطأ</button>
+<b id="ttsRate">1x</b> <button class="edit" onclick="ttsSpeed(0.25)">➕ أسرع</button></div></div>
+<div id="list"></div>
 
 </section><section id="lectures" class="page"><h2>🎬 المحاضرات</h2><p>فيديو أو رابط يوتيوب — المشاهدة والتحميل للجميع</p><div id="fold-lectures"></div>
 <label class="add ownerOnly" style="text-align:center;cursor:pointer">+ رفع فيديو<input type="file" accept="video/*" multiple hidden onchange="uploadVids(this)"></label>
@@ -90,7 +98,7 @@ let secSubjects=JSON.parse(localStorage.getItem('secSubjects')||'null');
 if(!localStorage.getItem('secSubjectsReset')){secSubjects={lectures:[],questions:[],exams:[],taskheet:[]};localStorage.setItem('secSubjects',JSON.stringify(secSubjects));localStorage.setItem('secSubjectsReset','1')}
 if(!secSubjects)secSubjects={lectures:[],questions:[],exams:[],taskheet:[]}
 function render(){num.textContent=subjects.length+' مواد';list.innerHTML=subjects.length?subjects.map((s,i)=>`<div class="card"><h3>${s.ar}</h3><small>${s.en}</small>
-<div>${(s.pdfs||[]).map((p,j)=>`📄 ${p.name} <button class="edit" onclick="openPdf(${i},${j})">👁 فتح سريع</button> <a class="dl" href="${p.data}" download="${p.name}">⬇ تحميل</a> <button class="del ownerOnly" onclick="delPdf(${i},${j})">🗑 حذف</button>`).join('<br>')||'No PDF files yet'}</div>
+<div>${(s.pdfs||[]).map((p,j)=>`📄 ${p.name} <button class="edit" onclick="openPdf(${i},${j})">👁 فتح سريع</button> <button class="edit" onclick="readPdf(${i},${j})">🔊 استمع</button> <a class="dl" href="${p.data}" download="${p.name}">⬇ تحميل</a> <button class="del ownerOnly" onclick="delPdf(${i},${j})">🗑 حذف</button>`).join('<br>')||'No PDF files yet'}</div>
 <div style="margin-top:10px"><button class="edit ownerOnly" onclick="renameS(${i})">✏️ تعديل</button> <button class="del ownerOnly" onclick="delS(${i})">🗑 حذف</button>
 <label class="add ownerOnly" style="text-align:center;cursor:pointer;margin-top:10px">📄 + رفع PDF من الجهاز<input type="file" accept="application/pdf" multiple hidden onchange="addPdf(${i},this)"></label> <button class="add ownerOnly" onclick="addDrivePdf(${i})">☁️ + PDF من Google Drive</button></div></div>`).join(''):'<p style="text-align:center">ماكو مواد بعد</p>'}
 
@@ -236,4 +244,46 @@ let c=snowCanvas,x=c.getContext('2d'),flakes=[];function resize(){c.width=innerW
 for(let i=0;i<30;i++)flakes.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*1.6+.8,s:Math.random()*.4+.2});
 (function snow(){x.clearRect(0,0,c.width,c.height);x.fillStyle='rgba(255,255,255,.65)';flakes.forEach(f=>{x.beginPath();x.arc(f.x,f.y,f.r,0,7);x.fill();f.y+=f.s;if(f.y>c.height){f.y=-5;f.x=Math.random()*c.width}});requestAnimationFrame(snow)})();
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')
+
+// قراءة PDF صوتياً بالعربي والإنكليزي
+async function readPdf(i,j){if(speechSynthesis.speaking){speechSynthesis.cancel();return}
+let p=subjects[i].pdfs[j];
+if(typeof pdfjsLib=='undefined'){alert('انتظر ثواني وحاول مرة ثانية');return}
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+alert('جاي أجهز القراءة... اضغط 🔊 مرة ثانية حتى توقفها');
+let arr;
+if(String(p.data).startsWith('data:')){let bin=atob(p.data.split(',')[1]);arr=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)arr[k]=bin.charCodeAt(k)}
+else{let m=String(p.data).match(/[?&]id=([\w-]+)/)||String(p.data).match(/\/d\/([\w-]+)/);
+if(!m){alert('رابط الملف مو صحيح');return}
+let direct='https://drive.usercontent.google.com/download?id='+m[1]+'&export=download&confirm=t';
+let urls=[direct,'https://corsproxy.io/?url='+encodeURIComponent(direct),'https://api.allorigins.win/raw?url='+encodeURIComponent(direct)];
+for(let u of urls){try{let r=await fetch(u);if(!r.ok)continue;let buf=new Uint8Array(await r.arrayBuffer());
+if(buf[0]==37&&buf[1]==80&&buf[2]==68&&buf[3]==70){arr=buf;break}}catch(e){}}
+if(!arr){alert('ما كدرت أوصل لملف Drive، تأكد إن مشاركة الملف على أي شخص لديه الرابط');return}}
+let doc=await pdfjsLib.getDocument({data:arr}).promise,text='';
+for(let pg=1;pg<=doc.numPages;pg++){let page=await doc.getPage(pg);let tc=await page.getTextContent();text+=tc.items.map(x=>x.str).join(' ')+'. '}
+text=text.replace(/\s+/g,' ').trim();
+if(!text){alert('هذا الـPDF صور بدون نص، ما ينقري صوتياً');return}
+let chunks=text.match(/[^.!؟?؛\n]+[.!؟?؛]?/g)||[text];
+let voices=speechSynthesis.getVoices();
+chunks.forEach(c=>{c=c.trim();if(c.length<2)return;
+let ar=(c.match(/[\u0600-\u06FF]/g)||[]).length,en=(c.match(/[A-Za-z]/g)||[]).length;
+let lang=ar>=en?'ar-SA':'en-US';
+let u=new SpeechSynthesisUtterance(c);u.lang=lang;u.rate=+(localStorage.getItem('ttsRate')||1);
+let v=pickVoice(voices,lang);if(v)u.voice=v;
+speechSynthesis.speak(u)})}
+
+// اختيار الصوت والسرعة
+function ttsSetGender(g){localStorage.setItem('ttsGender',g);alert(g=='male'?'اخترت صوت رجل':g=='female'?'اخترت صوت امرأة':'الصوت تلقائي')}
+function ttsSpeed(d){let r=Math.min(2.5,Math.max(0.5,(+(localStorage.getItem('ttsRate')||1))+d));localStorage.setItem('ttsRate',r);drawTtsRate()}
+function drawTtsRate(){let e=document.getElementById('ttsRate');if(e)e.textContent=(+(localStorage.getItem('ttsRate')||1))+'x'}
+drawTtsRate();
+function pickVoice(voices,lang){let g=localStorage.getItem('ttsGender')||'auto';
+let pool=voices.filter(v=>v.lang&&v.lang.toLowerCase().startsWith(lang.slice(0,2)));
+if(!pool.length)return null;
+if(g=='auto')return pool[0];
+let female=/zira|samantha|karen|moira|tessa|fiona|veena|lekha|salma|huda|laila|amira|zeina|nora|female|woman/i;
+let male=/david|daniel|alex|fred|thomas|majed|tarik|omar|youssef|male|man/i;
+let re=g=='female'?female:male;
+return pool.find(v=>re.test(v.name))||pool[0]}
 </script></body></html>
