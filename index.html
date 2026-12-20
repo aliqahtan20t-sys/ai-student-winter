@@ -223,7 +223,7 @@ ttsStatus('🔊 جاي يقرأ... اضغط قراءة النص حتى توقف'
 let url='https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl='+g.lang+'&q='+encodeURIComponent(g.text);
 let ok=await new Promise(r=>{aiAudio.src=url;aiAudio.preservesPitch=false;
 aiAudio.playbackRate=rate*(gender=='male'?0.8:1.05);
-aiAudio.onended=()=>r(true);aiAudio.onerror=()=>r(false);
+aiAudio.onended=()=>r(true);aiAudio.onerror=()=>r(false);setTimeout(()=>r(false),8000);
 aiAudio.play().catch(()=>r(false))});
 if(!ok&&!aiStop){ttsStatus('🔊 جاي يقرأ بصوت الجهاز...');await speakDevice(g.text,g.lang,gender,rate)}}
 ttsStatus('')}
@@ -448,10 +448,10 @@ else{if(cur)groups.push(cur);cur={lang,text:c}}});
 if(cur)groups.push(cur);
 let voiceOf=g=>g.lang=='ar'?(gender=='male'?'ar-IQ-BasselNeural':'ar-IQ-RanaNeural'):(gender=='male'?'en-US-GuyNeural':'en-US-JennyNeural');
 ttsStatus('🔊 جاي أجهز صوت الذكاء الاصطناعي...');
-let next=edgeTTS(groups[0].text,voiceOf(groups[0]),rate).catch(()=>null);
+let next=Promise.race([edgeTTS(groups[0].text,voiceOf(groups[0]),rate).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),6000))]);
 for(let k=0;k<groups.length;k++){if(aiStop)break;
 let blob=await next;
-if(k+1<groups.length)next=edgeTTS(groups[k+1].text,voiceOf(groups[k+1]),rate).catch(()=>null);
+if(k+1<groups.length)next=Promise.race([edgeTTS(groups[k+1].text,voiceOf(groups[k+1]),rate).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),6000))]);
 if(!blob){await speakGoogle(groups[k].text);continue}
 ttsStatus('🔊 جاي يقرأ بصوت ذكاء اصطناعي... اضغط قراءة النص حتى توقف');
 await new Promise(r=>{aiAudio.src=URL.createObjectURL(blob);
