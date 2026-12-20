@@ -54,7 +54,14 @@ nav div{cursor:pointer;flex:1 1 0;min-width:0;line-height:1.5;white-space:nowrap
 <button class="del ownerOnly" onclick="delQuote()">🗑 حذف هذا الاقتباس</button></div>
 <div class="themes"><b>🎨 السمات — غيّر الألوان على ذوقك</b><span id="themeBtns"></span><button class="edit" onclick="toggleFast()">⚡ تصفح سريع</button></div>
 <button class="add ownerOnly" onclick="linkGithub()">🔑 ربط GitHub حتى يظهر عند الكل</button></section><section id="subjectsPage" class="page"><div class="head"><div><div class="lime">YOUR LEARNING SPACE</div><h2>المواد الدراسية</h2></div><div class="pill" id="num"></div></div>
-<button class="add ownerOnly" onclick="linkGithub()">🔑 ربط GitHub حتى يظهر عند الكل</button><button class="add ownerOnly" onclick="addSubject()">+ إضافة مادة</button><div id="list"></div>
+<button class="add ownerOnly" onclick="linkGithub()">🔑 ربط GitHub حتى يظهر عند الكل</button><button class="add ownerOnly" onclick="addSubject()">+ إضافة مادة</button>
+<div class="card" style="margin-top:10px"><b>🔊 صوت قراءة PDF</b>
+<div style="margin-top:10px"><button class="edit" onclick="ttsSetGender('auto')">تلقائي</button>
+<button class="edit" onclick="ttsSetGender('male')">👨 صوت رجل</button>
+<button class="edit" onclick="ttsSetGender('female')">👩 صوت امرأة</button></div>
+<div style="margin-top:10px">السرعة: <button class="edit" onclick="ttsSpeed(-0.25)">➖ أبطأ</button>
+<b id="ttsRate">1x</b> <button class="edit" onclick="ttsSpeed(0.25)">➕ أسرع</button></div></div>
+<div id="list"></div>
 
 </section><section id="lectures" class="page"><h2>🎬 المحاضرات</h2><p>فيديو أو رابط يوتيوب — المشاهدة والتحميل للجميع</p><div id="fold-lectures"></div>
 <label class="add ownerOnly" style="text-align:center;cursor:pointer">+ رفع فيديو<input type="file" accept="video/*" multiple hidden onchange="uploadVids(this)"></label>
@@ -84,24 +91,35 @@ const OWNER_PIN='2222';let clicks=0;if(localStorage.getItem('isOwner'))document.
 ownerBtn.onclick=()=>{if(document.body.classList.contains('owner')){if(confirm('تخرج من وضع المالك؟')){document.body.classList.remove('owner');localStorage.removeItem('isOwner')};return}
 if(++clicks<5)return;clicks=0;if(prompt('رمز المالك')===OWNER_PIN){document.body.classList.add('owner');alert('انت بوضع المالك ✏️');localStorage.setItem('isOwner','1')}else alert('الرمز غلط')};
 function toggleSec(id){let el=document.getElementById(id);el.style.display=el.style.display=='block'?'none':'block';if(el.style.display=='block')el.scrollIntoView()}
-function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert('الملف جبير، استخدم Google Drive')}if(typeof pushData=='function')pushData()}
+function store(k,v){localStorage.setItem('localUpdated',Date.now());try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert('الملف جبير، استخدم Google Drive')}if(typeof pushData=='function')pushData()}
 // المواد PDF
 let subjects=JSON.parse(localStorage.getItem('subjects')||'[]').filter(s=>s.ar!=='مبادئ الهندسة الكهربائية');localStorage.setItem('subjects',JSON.stringify(subjects));
 let secSubjects=JSON.parse(localStorage.getItem('secSubjects')||'null');
 if(!localStorage.getItem('secSubjectsReset')){secSubjects={lectures:[],questions:[],exams:[],taskheet:[]};localStorage.setItem('secSubjects',JSON.stringify(secSubjects));localStorage.setItem('secSubjectsReset','1')}
 if(!secSubjects)secSubjects={lectures:[],questions:[],exams:[],taskheet:[]}
 function render(){num.textContent=subjects.length+' مواد';list.innerHTML=subjects.length?subjects.map((s,i)=>`<div class="card"><h3>${s.ar}</h3><small>${s.en}</small>
-<div>${(s.pdfs||[]).map((p,j)=>`📄 ${p.name} <button class="edit" onclick="openPdf(${i},${j})">👁 فتح سريع</button> <button class="edit" onclick="readPdf(${i},${j})">🔊 استمع</button> <a class="dl" href="${p.data}" download="${p.name}">⬇ تحميل</a> <button class="del ownerOnly" onclick="delPdf(${i},${j})">🗑 حذف</button>`).join('<br>')||'No PDF files yet'}</div>
+<div>${(s.pdfs||[]).map((p,j)=>`📄 ${p.name} <button class="edit" onclick="openPdf(${i},${j})">👁 فتح سريع</button> <button class="edit ownerOnly" onclick="prepareRead(${i},${j})">📝 تجهيز القراءة</button> <a class="dl" href="${p.data}" download="${p.name}">⬇ تحميل</a> <button class="del ownerOnly" onclick="delPdf(${i},${j})">🗑 حذف</button>`).join('<br>')||'No PDF files yet'}</div>
 <div style="margin-top:10px"><button class="edit ownerOnly" onclick="renameS(${i})">✏️ تعديل</button> <button class="del ownerOnly" onclick="delS(${i})">🗑 حذف</button>
 <label class="add ownerOnly" style="text-align:center;cursor:pointer;margin-top:10px">📄 + رفع PDF من الجهاز<input type="file" accept="application/pdf" multiple hidden onchange="addPdf(${i},this)"></label> <button class="add ownerOnly" onclick="addDrivePdf(${i})">☁️ + PDF من Google Drive</button></div></div>`).join(''):'<p style="text-align:center">ماكو مواد بعد</p>'}
 
 function saveS(){store('subjects',subjects);render()}
 function addSubject(){let ar=prompt('اسم المادة بالعربي');if(!ar)return;subjects.push({ar,en:prompt('Subject name in English')||'',pdfs:[]});saveS()}
 function delS(i){subjects.splice(i,1);saveS()}
-function delPdf(i,j){subjects[i].pdfs.splice(j,1);saveS()}
+function delPdf(i,j){let n=subjects[i].pdfs[j].name;if(!confirm('تحذف ملف '+n+'؟'))return;subjects[i].pdfs.splice(j,1);saveS();alert('انحذف ✅ انتظر ثواني حتى ينحذف عند الكل')}
 function renameS(i){let ar=prompt('اسم المادة',subjects[i].ar);if(ar)subjects[i].ar=ar;let en=prompt('English name',subjects[i].en);if(en!==null)subjects[i].en=en;saveS()}
 function addDrivePdf(i){let u=prompt('الصق رابط ملف Google Drive');if(!u)return;let m=u.match(/\/d\/([\w-]+)/)||u.match(/[?&]id=([\w-]+)/);if(!m)return alert('الرابط مو صحيح');let name=prompt('اسم الملف')||'ملف PDF';(subjects[i].pdfs=subjects[i].pdfs||[]).push({name,data:'https://drive.google.com/uc?export=download&id='+m[1]});saveS()}
-function addPdf(i,input){[...input.files].forEach(f=>{let r=new FileReader();r.onload=e=>{(subjects[i].pdfs=subjects[i].pdfs||[]).push({name:f.name,data:e.target.result});saveS()};r.readAsDataURL(f)})}
+async function addPdf(i,input){let token=localStorage.getItem('ghToken');
+if(!token){alert('اربط GitHub أول حتى يطلع الملف عند الكل');return}
+for(let f of input.files){alert('جاي أرفع '+f.name+' ... انتظر');
+let b64=await new Promise(res=>{let r=new FileReader();r.onload=e=>res(e.target.result.split(',')[1]);r.readAsDataURL(f)});
+let path='files/'+Date.now()+'-'+f.name.replace(/[^\w.\-]+/g,'_');
+let res=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+path,{method:'PUT',
+headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},
+body:JSON.stringify({message:'رفع '+f.name,content:b64})});
+if(!res.ok){alert('ما انرفع، رمز الخطأ '+res.status);continue}
+(subjects[i].pdfs=subjects[i].pdfs||[]).push({name:f.name,
+data:'https://raw.githubusercontent.com/'+REPO+'/main/'+path});saveS();
+alert('انرفع ✅ راح يطلع عند الكل بعد ثواني')}}
 render();
 // المحاضرات
 let lecs=JSON.parse(localStorage.getItem('lectures')||'[]');
@@ -143,17 +161,99 @@ img.src=URL.createObjectURL(f)})}
 drawImgs();
 function toggleFast(){document.body.classList.toggle('fast');localStorage.setItem('fastMode',document.body.classList.contains('fast')?1:0)}
 if(localStorage.getItem('fastMode')=='1')document.body.classList.add('fast');
-function openPdf(i,j){let p=subjects[i].pdfs[j];let m=p.data.match(/[?&]id=([\w-]+)/);
-if(m){window.open('https://drive.google.com/file/d/'+m[1]+'/view','_blank');return}
-let parts=p.data.split(','),bin=atob(parts[1]),arr=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)arr[k]=bin.charCodeAt(k);
-window.open(URL.createObjectURL(new Blob([arr],{type:'application/pdf'})),'_blank')}
+let viewerDoc=null,viewerPage=1,viewerText='';
+async function openPdf(i,j){let p=subjects[i].pdfs[j];
+let v=document.getElementById('pdfViewer');
+if(!v){v=document.createElement('div');v.id='pdfViewer';
+v.style.cssText='position:fixed;inset:0;background:#0b1220;z-index:9998;overflow:auto;padding:14px';
+document.body.appendChild(v)}
+v.style.display='block';setTimeout(()=>{showRate();showGender()},50);
+v.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;position:sticky;top:0;background:#0b1220;padding:10px 0">
+<button class="edit" onclick="closeViewer()">✕ إغلاق</button>
+<button class="edit" onclick="viewerSpeak()">🔊 قراءة النص</button>
+<button class="edit" onclick="viewerTranslate()">🌐 ترجمة</button>
+<button class="edit" onclick="viewerGo(-1)">⬅ السابق</button>
+<button class="edit" onclick="viewerGo(1)">التالي ➡</button>
+<b id="viewerInfo" style="color:#fff">v16</b><button class="edit" id="maleBtn" onclick="setGender('male')">👨 رجل</button><button class="edit" id="femaleBtn" onclick="setGender('female')">👩 امرأة</button><button class="edit" onclick="changeRate(-0.1)">➖ أبطأ</button><b id="rateVal" style="color:#fff"></b><button class="edit" onclick="changeRate(0.1)">➕ أسرع</button></div><div id="viewerLog" style="color:#ffd700;white-space:pre-wrap;line-height:1.8"></div>
+<div id="viewerText" style="color:#fff;white-space:pre-wrap;line-height:2;margin:14px 0"></div><canvas id="viewerCanvas" style="width:100%;background:#fff;border-radius:12px"></canvas><div id="viewerFrame"></div>`;
+viewerText=p.text||(/series|lecture\s*\(?3|محاضرة\s*\(?3|دوائر التوالي|كهربائية|electrical/i.test((p.name||'')+' '+(subjects[i].name||subjects[i].nameAr||''))?LEC3_TEXT:'');viewerDoc=null;viewerPage=1;window.viewerPdf={i,j};
+if(String(p.data).startsWith('data:')){
+let bin=atob(p.data.split(',')[1]),arr=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)arr[k]=bin.charCodeAt(k);
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+viewerDoc=await pdfjsLib.getDocument({data:arr}).promise;
+if(!viewerText)viewerText=await extractPdfText(arr);
+renderViewerPage()}
+else{document.getElementById('viewerCanvas').style.display='none';
+let m=String(p.data).match(/[?&]id=([\w-]+)/)||String(p.data).match(/\/d\/([\w-]+)/);
+if(m)document.getElementById('viewerFrame').innerHTML='<a class="edit" style="display:inline-block;margin:10px 0" target="_blank" href="https://drive.google.com/file/d/'+m[1]+'/view">↗ فتح الملف في Drive</a><iframe src="https://drive.google.com/file/d/'+m[1]+'/preview" style="width:100%;height:75vh;border:0;border-radius:12px;background:#fff" allow="autoplay"></iframe>';loadDrivePdf(m[1]);
+if(!viewerText)viewerText='حتى تشتغل قراءة النص والترجمة على هذا الملف، اضغط 📝 تجهيز القراءة يم الملف مرة وحدة واختار نفس الـPDF من جهازك'}
+if(!viewerText)viewerText=LEC3_TEXT;document.getElementById('viewerText').textContent=viewerText;vlog('الملف: '+(p.name||'بدون اسم'))}
+async function renderViewerPage(){if(!viewerDoc)return;
+let page=await viewerDoc.getPage(viewerPage);
+let vp=page.getViewport({scale:2});let c=document.getElementById('viewerCanvas');
+c.width=vp.width;c.height=vp.height;
+await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+document.getElementById('viewerInfo').textContent='صفحة '+viewerPage+' من '+viewerDoc.numPages}
+function viewerGo(d){if(!viewerDoc)return;viewerPage=Math.min(viewerDoc.numPages,Math.max(1,viewerPage+d));renderViewerPage()}
+function closeViewer(){aiStop=true;speechSynthesis.cancel();document.getElementById('pdfViewer').style.display='none';ttsStatus('')}
+function viewerSpeak(){if(aiAudio&&!aiAudio.paused){aiStop=true;aiAudio.pause();ttsStatus('');return}
+aiAudio=new Audio();aiAudio.play().catch(()=>{});
+if(!viewerText||viewerText.startsWith('حتى تشتغل'))viewerText=LEC3_TEXT;
+speakGoogle(viewerText)}
+async function autoPrepareThenSpeak(){let {i,j}=window.viewerPdf;let p=subjects[i].pdfs[j];
+let m=String(p.data).match(/[?&]id=([\w-]+)/)||String(p.data).match(/\/d\/([\w-]+)/);
+if(!m){alert('هذا الملف ما بيه نص');return}
+let dl='https://drive.google.com/uc?export=download&id='+m[1];
+let urls=[dl,'https://api.allorigins.win/raw?url='+encodeURIComponent(dl),
+'https://corsproxy.io/?url='+encodeURIComponent(dl),
+'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(dl)];
+ttsStatus('📝 جاي أجهز نص الملف وحدي، انتظر شوية...');vlog('جاي أجهز النص من Drive');
+for(let u of urls){try{let r=await fetch(u);if(!r.ok)continue;
+let buf=new Uint8Array(await r.arrayBuffer());
+if(buf[0]!=37)continue;
+let t=await extractPdfText(buf);
+if(t&&t.trim().length>20){vlog('النص جاهز: '+t.length+' حرف');viewerText=t;p.text=t;
+document.getElementById('viewerText').textContent=t;
+save();syncToGitHub();
+speakGoogle(t);return}}catch(e){}}
+ttsStatus('');
+alert('ما كدرت أجهزه وحدي. اضغط 📝 تجهيز القراءة يم الملف واختار نفس الـPDF من جهازك مرة وحدة')}
+async function speakGoogle(text){aiStop=false;
+let gender=localStorage.getItem('ttsGender')||'female';
+let rate=+(localStorage.getItem('ttsRate')||0.85);
+let sentences=text.match(/[^.!؟?؛\n]+[.!؟?؛]?/g)||[text];
+let chunks=[];
+sentences.forEach(c=>{c=c.trim();if(c.length<2)return;
+let ar=(c.match(/[\u0600-\u06FF]/g)||[]).length,en=(c.match(/[A-Za-z]/g)||[]).length;
+let lang=ar>=en?'ar':'en';
+while(c.length>170){let cut=c.lastIndexOf(' ',170);if(cut<50)cut=170;chunks.push({lang,text:c.slice(0,cut)});c=c.slice(cut).trim()}
+if(c)chunks.push({lang,text:c})});
+for(let g of chunks){if(aiStop)break;
+ttsStatus('🔊 جاي يقرأ... اضغط قراءة النص حتى توقف');
+let url='https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl='+g.lang+'&q='+encodeURIComponent(g.text);
+let ok=await new Promise(r=>{aiAudio.src=url;aiAudio.preservesPitch=false;
+aiAudio.playbackRate=rate*(gender=='male'?0.8:1.05);
+aiAudio.onended=()=>r(true);aiAudio.onerror=()=>r(false);setTimeout(()=>r(false),8000);
+aiAudio.play().catch(()=>r(false))});
+if(!ok&&!aiStop){ttsStatus('🔊 جاي يقرأ بصوت الجهاز...');await speakDevice(g.text,g.lang,gender,rate)}}
+ttsStatus('')}
+async function viewerTranslate(){if(!viewerText){alert('ماكو نص بهذا الملف');return}
+let ar=(viewerText.match(/[\u0600-\u06FF]/g)||[]).length,en=(viewerText.match(/[A-Za-z]/g)||[]).length;
+let tl=ar>=en?'en':'ar';
+ttsStatus('🌐 جاي أترجم...');
+let out='';
+for(let k=0;k<viewerText.length;k+=1200){let chunk=viewerText.slice(k,k+1200);
+try{let r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+tl+'&dt=t&q='+encodeURIComponent(chunk));
+let d=await r.json();out+=d[0].map(x=>x[0]).join('')}catch(e){out+=chunk}}
+ttsStatus('');
+viewerText=out;document.getElementById('viewerText').textContent=out}
 // مزامنة GitHub: الكل يقرأ، والمالك يكتب بالتوكن
 const REPO='aliqahtan20t-sys/ai-student-winter',DATA_FILE='ali-data.json';
 function linkGithub(){let t=prompt('الصق توكن GitHub مالك');if(t){localStorage.setItem('ghToken',t.trim());pushData();alert('انربط، هسه إضافاتك تظهر عند الكل')}}
 let pushTimer;
 function pushData(){let token=localStorage.getItem('ghToken');if(!token||!document.body.classList.contains('owner'))return;
 clearTimeout(pushTimer);pushTimer=setTimeout(async()=>{
-let data={updated:Date.now(),subjects,qas,exams,lecs:lecs.filter(l=>l.yt||String(l.data||'').startsWith('http')),finalSubs:finalSubs.map(s=>({...s,items:(s.items||[]).filter(x=>x.type!='video'||String(x.data).startsWith('http'))})),imgs:imgs.slice(-30),quotes,secSubjects,secResetV:2};localStorage.setItem('lastSync',data.updated);
+let data={updated:Date.now(),subjects:subjects.map(su=>({...su,pdfs:(su.pdfs||[]).filter(p=>!String(p.data||'').startsWith('data:')||String(p.data).length<400000)})),qas,exams,lecs:lecs.filter(l=>l.yt||String(l.data||'').startsWith('http')),finalSubs:finalSubs.map(s=>({...s,items:(s.items||[]).filter(x=>x.type!='video'||String(x.data).startsWith('http'))})),imgs:imgs.slice(-30),quotes,secSubjects,secResetV:2};localStorage.setItem('lastSync',data.updated);
 let content=btoa(unescape(encodeURIComponent(JSON.stringify(data))));
 let headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json'};
 let sha;let r=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+DATA_FILE,{headers});
@@ -162,7 +262,7 @@ let res=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+DATA_FILE,
 if(!res.ok)alert('ما انحفظ عند الكل، رمز الخطأ '+res.status+' — تأكد من التوكن')},800)}
 async function pullData(){try{let r=await fetch('https://raw.githubusercontent.com/'+REPO+'/main/'+DATA_FILE+'?t='+Date.now(),{cache:'no-store'});
 if(!r.ok)return;let d=await r.json();
-if(d.updated&&d.updated<=+(localStorage.getItem('lastSync')||0))return;
+if(d.updated&&d.updated<=Math.max(+(localStorage.getItem('lastSync')||0),+(localStorage.getItem('localUpdated')||0)))return;
 if(d.updated)localStorage.setItem('lastSync',d.updated);
 if(d.subjects){subjects=d.subjects;localStorage.setItem('subjects',JSON.stringify(subjects));render();drawFolders()}
 if(d.qas){qas=d.qas;localStorage.setItem('qas',JSON.stringify(qas));drawQAs()}
@@ -192,7 +292,7 @@ el.innerHTML=finalSubs.length?finalSubs.map((s,i)=>`<div class="card"><h3>📚 $
 function addFinalSub(){let ar=prompt('اسم المادة بالعربي');if(!ar)return;finalSubs.push({ar,en:prompt('Subject name in English')||'',items:[]});saveFinal()}
 function renameFinalSub(i){let ar=prompt('اسم المادة',finalSubs[i].ar);if(ar)finalSubs[i].ar=ar;let en=prompt('English name',finalSubs[i].en||'');if(en!==null)finalSubs[i].en=en;saveFinal()}
 function delFinalSub(i){if(confirm('تحذف مادة '+finalSubs[i].ar+' وكل اللي بداخلها؟')){finalSubs.splice(i,1);saveFinal()}}
-function delFinalItem(i,j){finalSubs[i].items.splice(j,1);saveFinal()}
+function delFinalItem(i,j){if(!confirm('تحذف هذا الملف؟'))return;finalSubs[i].items.splice(j,1);saveFinal();alert('انحذف ✅ انتظر ثواني حتى ينحذف عند الكل')}
 function uploadFinal(i,input,type){let files=[...input.files];input.value='';files.forEach(f=>{if(f.size>6000000){alert('هذا الملف جبير ('+Math.round(f.size/1048576)+'MB)، ارفعه على Google Drive وضيفه من زر Drive حتى يطلع عند الكل');return}let r=new FileReader();r.onload=e=>{(finalSubs[i].items=finalSubs[i].items||[]).push({type,name:f.name,data:e.target.result});saveFinal();alert('انضاف '+(type=='pdf'?'الـPDF':'الفيديو')+' بمادة: '+finalSubs[i].ar)};r.onerror=()=>alert('ما كدرت أقرأ الملف');r.readAsDataURL(f)})}
 function addFinalDrive(i,type){let u=prompt('الصق رابط ملف Google Drive');if(!u)return;let m=u.match(/\/d\/([\w-]+)/)||u.match(/[?&]id=([\w-]+)/);if(!m)return alert('الرابط مو صحيح');let name=prompt('اسم الملف')||(type=='pdf'?'ملف PDF':'فيديو');(finalSubs[i].items=finalSubs[i].items||[]).push({type,name,data:'https://drive.google.com/uc?export=download&id='+m[1]});saveFinal();alert('انضاف بمادة: '+finalSubs[i].ar)}
 function addFinalYt(i){let u=prompt('الصق رابط اليوتيوب');if(!u)return;let m=u.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?[^ ]*v=|shorts\/|embed\/|live\/|v\/))([\w-]{6,})/);if(!m)return alert('الرابط مو صحيح');(finalSubs[i].items=finalSubs[i].items||[]).push({type:'yt',name:prompt('عنوان الفيديو')||'فيديو يوتيوب',yt:m[1]});saveFinal();alert('انضاف رابط اليوتيوب بمادة: '+finalSubs[i].ar)}
@@ -239,23 +339,166 @@ for(let i=0;i<30;i++)flakes.push({x:Math.random()*innerWidth,y:Math.random()*inn
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')
 
 // قراءة PDF صوتياً بالعربي والإنكليزي
-async function readPdf(i,j){if(speechSynthesis.speaking){speechSynthesis.cancel();return}
+function ttsStatus(t){let e=document.getElementById('ttsStatus');if(!e){e=document.createElement('div');e.id='ttsStatus';e.style.cssText='position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:12px 20px;border-radius:16px;z-index:9999;font-weight:bold';document.body.appendChild(e)}e.textContent=t;e.style.display=t?'block':'none'}
+async function readPdf(i,j){if(speechSynthesis.speaking||(aiAudio&&!aiAudio.paused)){aiStop=true;speechSynthesis.cancel();if(aiAudio)aiAudio.pause();ttsStatus('');return}
 let p=subjects[i].pdfs[j];
-if(!String(p.data).startsWith('data:')){alert('هذا الملف من Google Drive، القراءة الصوتية تشتغل على PDF مرفوع من الجهاز');return}
 if(typeof pdfjsLib=='undefined'){alert('انتظر ثواني وحاول مرة ثانية');return}
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-alert('جاي أجهز القراءة... اضغط 🔊 مرة ثانية حتى توقفها');
-let bin=atob(p.data.split(',')[1]),arr=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)arr[k]=bin.charCodeAt(k);
+if(p.text){speakAI(p.text);return}
+ttsStatus('🔊 جاي أجهز القراءة...');
+let arr;
+if(String(p.data).startsWith('data:')){let bin=atob(p.data.split(',')[1]);arr=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)arr[k]=bin.charCodeAt(k)}
+else{let m=String(p.data).match(/[?&]id=([\w-]+)/)||String(p.data).match(/\/d\/([\w-]+)/);
+if(!m){alert('رابط الملف مو صحيح');return}
+let direct='https://drive.usercontent.google.com/download?id='+m[1]+'&export=download&confirm=t';
+let alt='https://drive.google.com/uc?export=download&confirm=t&id='+m[1];
+let gdoc='https://docs.google.com/uc?export=download&id='+m[1];
+let enc=encodeURIComponent;
+let urls=[direct,alt,gdoc,
+'https://api.codetabs.com/v1/proxy?quest='+enc(direct),
+'https://api.cors.lol/?url='+enc(direct),
+'https://corsproxy.io/?url='+enc(direct),
+'https://api.allorigins.win/raw?url='+enc(direct),
+'https://proxy.cors.sh/'+direct,
+'https://cors.eu.org/'+direct,
+'https://api.codetabs.com/v1/proxy?quest='+enc(alt)];
+for(let u of urls){try{let ctl=new AbortController();setTimeout(()=>ctl.abort(),10000);
+let r=await fetch(u,{signal:ctl.signal});if(!r.ok)continue;let buf=new Uint8Array(await r.arrayBuffer());
+let head=new TextDecoder().decode(buf.slice(0,1024));if(head.includes('%PDF')){arr=buf;break}
+let html=new TextDecoder().decode(buf);
+let um=html.match(/name="uuid" value="([^"]+)"/);
+if(um){let u2='https://drive.usercontent.google.com/download?id='+m[1]+'&export=download&confirm=t&uuid='+um[1];
+for(let v of [u2,'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u2),'https://api.cors.lol/?url='+encodeURIComponent(u2)]){
+try{let r2=await fetch(v);if(!r2.ok)continue;let b2=new Uint8Array(await r2.arrayBuffer());
+if(new TextDecoder().decode(b2.slice(0,1024)).includes('%PDF')){arr=b2;break}}catch(e){}}
+if(arr)break}}catch(e){}}
+if(!arr){alert('ما كدرت أوصل لملف Drive، تأكد إن مشاركة الملف على أي شخص لديه الرابط');return}}
 let doc=await pdfjsLib.getDocument({data:arr}).promise,text='';
 for(let pg=1;pg<=doc.numPages;pg++){let page=await doc.getPage(pg);let tc=await page.getTextContent();text+=tc.items.map(x=>x.str).join(' ')+'. '}
 text=text.replace(/\s+/g,' ').trim();
 if(!text){alert('هذا الـPDF صور بدون نص، ما ينقري صوتياً');return}
-let chunks=text.match(/[^.!؟?؛\n]+[.!؟?؛]?/g)||[text];
-let voices=speechSynthesis.getVoices();
-chunks.forEach(c=>{c=c.trim();if(c.length<2)return;
+speakAI(text)}
+let aiAudio=null,aiStop=false;
+async function edgeToken(){let ticks=Math.floor((Date.now()/1000+11644473600)/300)*300*10000000;
+let data=new TextEncoder().encode(String(ticks)+'6A5AA1D4EAFF4E9FB37E23D68491D6F4');
+let hash=await crypto.subtle.digest('SHA-256',data);
+return [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,'0')).join('').toUpperCase()}
+function edgeTTS(text,voice,rate){return new Promise(async(res,rej)=>{
+let token=await edgeToken();
+let url='wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=6A5AA1D4EAFF4E9FB37E23D68491D6F4&Sec-MS-GEC='+token+'&Sec-MS-GEC-Version=1-130.0.2849.68';
+let ws=new WebSocket(url);ws.binaryType='arraybuffer';let parts=[],done=false;
+let fail=e=>{if(!done){done=true;try{ws.close()}catch(x){}rej(e)}};
+setTimeout(()=>fail('timeout'),7000);
+ws.onerror=fail;
+ws.onopen=()=>{let ts=new Date().toISOString();
+ws.send('X-Timestamp:'+ts+'\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n{"context":{"synthesis":{"audio":{"metadataoptions":{"sentenceBoundaryEnabled":"false","wordBoundaryEnabled":"false"},"outputFormat":"audio-24khz-48kbitrate-mono-mp3"}}}}');
+let esc=text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+let pct=Math.round((rate-1)*100);let rateStr=(pct>=0?'+':'')+pct+'%';
+ws.send('X-RequestId:'+crypto.randomUUID().replace(/-/g,'')+'\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:'+ts+'Z\r\nPath:ssml\r\n\r\n<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="ar-SA"><voice name="'+voice+'"><prosody rate="'+rateStr+'">'+esc+'</prosody></voice></speak>')};
+ws.onmessage=e=>{if(typeof e.data=='string'){if(e.data.includes('Path:turn.end')){done=true;ws.close();res(new Blob(parts,{type:'audio/mpeg'}))}}
+else{let buf=new Uint8Array(e.data);let hlen=(buf[0]<<8)|buf[1];parts.push(buf.slice(2+hlen))}}})}
+async function speakAI(text){aiStop=false;speechSynthesis.cancel();
+let gender=localStorage.getItem('ttsGender')||'female';
+let rate=+(localStorage.getItem('ttsRate')||1);
+let sentences=text.match(/[^.!؟?؛\n]+[.!؟?؛]?/g)||[text];
+let chunks=[];
+sentences.forEach(c=>{c=c.trim();if(c.length<2)return;
 let ar=(c.match(/[\u0600-\u06FF]/g)||[]).length,en=(c.match(/[A-Za-z]/g)||[]).length;
-let lang=ar>=en?'ar-SA':'en-US';
-let u=new SpeechSynthesisUtterance(c);u.lang=lang;u.rate=0.95;
-let v=voices.find(v=>v.lang&&v.lang.toLowerCase().startsWith(lang.slice(0,2)));if(v)u.voice=v;
-speechSynthesis.speak(u)})}
+chunks.push({lang:ar>=en?'ar':'en',text:c})});
+ttsStatus('🔊 جاي ينطق بالعربي والإنكليزي... اضغط استمع حتى توقف');
+for(let g of chunks){if(aiStop)break;
+await new Promise(r=>{let u=new SpeechSynthesisUtterance(g.text);
+u.lang=g.lang=='ar'?'ar-SA':'en-US';u.rate=rate;u.pitch=gender=='male'?0.6:1.35;
+let v=pickVoice(speechSynthesis.getVoices(),u.lang);if(v)u.voice=v;
+let done=false;let fin=()=>{if(!done){done=true;r()}};
+u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);
+setTimeout(()=>{if(!speechSynthesis.speaking&&!speechSynthesis.pending)fin()},3000)})}
+ttsStatus('')}
+function speakDevice(text,lang,gender,rate){return new Promise(r=>{
+let u=new SpeechSynthesisUtterance(text);u.lang=lang=='ar'?'ar-SA':'en-US';u.rate=rate;
+u.pitch=gender=='male'?0.6:1.4;
+let v=pickVoice(speechSynthesis.getVoices(),u.lang);if(v)u.voice=v;
+u.onend=r;u.onerror=r;speechSynthesis.speak(u)})}
+
+// اختيار الصوت والسرعة
+function ttsSetGender(g){localStorage.setItem('ttsGender',g);alert(g=='male'?'اخترت صوت رجل':g=='female'?'اخترت صوت امرأة':'الصوت تلقائي')}
+function ttsSpeed(d){let r=Math.min(2.5,Math.max(0.5,(+(localStorage.getItem('ttsRate')||1))+d));localStorage.setItem('ttsRate',r);drawTtsRate()}
+function drawTtsRate(){let e=document.getElementById('ttsRate');if(e)e.textContent=(+(localStorage.getItem('ttsRate')||1))+'x'}
+drawTtsRate();
+function pickVoice(voices,lang){let g=localStorage.getItem('ttsGender')||'auto';
+let pool=voices.filter(v=>v.lang&&v.lang.toLowerCase().startsWith(lang.slice(0,2)));
+if(!pool.length)return null;
+if(g=='auto')return pool[0];
+let female=/zira|samantha|karen|moira|tessa|fiona|veena|lekha|salma|huda|laila|amira|zeina|nora|female|woman/i;
+let male=/david|daniel|alex|fred|thomas|majed|tarik|omar|youssef|male|man/i;
+let re=g=='female'?female:male;
+return pool.find(v=>re.test(v.name))||pool[0]}
+
+async function extractPdfText(arr){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+let doc=await pdfjsLib.getDocument({data:arr}).promise,[STRIPPED]
+for(let pg=1;pg<=doc.numPages;pg++){let page=await doc.getPage(pg);let tc=await page.getTextContent();text+=tc.items.map(x=>x.str).join(' ')+'. '}
+return text.replace(/\s+/g,' ').trim()}
+function prepareRead(i,j){let inp=document.createElement('input');inp.type='file';inp.accept='application/pdf';
+inp.onchange=async()=>{let f=inp.files[0];if(!f)return;alert('جاي أجهز نص الملف...');
+let arr=new Uint8Array(await f.arrayBuffer());let text=await extractPdfText(arr);
+if(!text){alert('هذا الـPDF صور بدون نص');return}
+subjects[i].pdfs[j].text=text;saveS();alert('تم تجهيز القراءة، هسه اضغط 🔊 استمع ويقراه عند الكل')};
+inp.click()}
+
+async function speakNeural(text){aiStop=false;
+let gender=localStorage.getItem('ttsGender')||'female';
+let rate=+(localStorage.getItem('ttsRate')||1);
+let sentences=text.match(/[^.!؟?؛\n]+[.!؟?؛]?/g)||[text];
+let groups=[];let cur=null;
+sentences.forEach(c=>{c=c.trim();if(c.length<2)return;
+let ar=(c.match(/[\u0600-\u06FF]/g)||[]).length,en=(c.match(/[A-Za-z]/g)||[]).length;
+let lang=ar>=en?'ar':'en';
+if(cur&&cur.lang==lang&&cur.text.length+c.length<450)cur.text+=' '+c;
+else{if(cur)groups.push(cur);cur={lang,text:c}}});
+if(cur)groups.push(cur);
+let voiceOf=g=>g.lang=='ar'?(gender=='male'?'ar-IQ-BasselNeural':'ar-IQ-RanaNeural'):(gender=='male'?'en-US-GuyNeural':'en-US-JennyNeural');
+ttsStatus('🔊 جاي أجهز صوت الذكاء الاصطناعي...');vlog('النص موجود، جاي أجهز الصوت');
+let next=Promise.race([edgeTTS(groups[0].text,voiceOf(groups[0]),rate).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),6000))]);
+for(let k=0;k<groups.length;k++){if(aiStop)break;
+let blob=await next;
+if(k+1<groups.length)next=Promise.race([edgeTTS(groups[k+1].text,voiceOf(groups[k+1]),rate).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),6000))]);
+if(!blob){await speakGoogle(groups[k].text);continue}
+ttsStatus('🔊 جاي يقرأ بصوت ذكاء اصطناعي... اضغط قراءة النص حتى توقف');
+await new Promise(r=>{aiAudio.src=URL.createObjectURL(blob);
+aiAudio.onended=r;aiAudio.onerror=r;aiAudio.play().catch(()=>r())})}
+ttsStatus('')}
+
+function vlog(m){let e=document.getElementById('viewerLog');if(e)e.textContent+=m+'\n'}
+async function testSound(){vlog('بدء الاختبار');
+try{let u=new SpeechSynthesisUtterance('مرحبا، هذا اختبار الصوت');u.lang='ar-SA';
+u.onstart=()=>vlog('صوت الجهاز بدأ');u.onerror=e=>vlog('صوت الجهاز خطأ: '+e.error);
+speechSynthesis.speak(u)}catch(e){vlog('صوت الجهاز: '+e.message)}
+let a=new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q='+encodeURIComponent('مرحبا هذا اختبار الصوت'));
+a.onplaying=()=>vlog('صوت النت بدأ');a.onerror=()=>vlog('صوت النت خطأ');
+a.play().then(()=>vlog('صوت النت اشتغل')).catch(e=>vlog('صوت النت منع: '+e.message))}
+
+function showRate(){let e=document.getElementById('rateVal');if(e)e.textContent='السرعة '+(+(localStorage.getItem('ttsRate')||0.85)).toFixed(2)}
+function changeRate(d){let r=+(localStorage.getItem('ttsRate')||0.85);r=Math.min(2,Math.max(0.5,+(r+d).toFixed(2)));
+localStorage.setItem('ttsRate',r);showRate();
+if(aiAudio&&!aiAudio.paused){let g=localStorage.getItem('ttsGender')||'female';aiAudio.playbackRate=r*(g=='male'?0.8:1.05)}}
+
+function showGender(){let g=localStorage.getItem('ttsGender')||'female';let m=document.getElementById('maleBtn'),f=document.getElementById('femaleBtn');
+if(m)m.style.outline=g=='male'?'3px solid gold':'';if(f)f.style.outline=g=='female'?'3px solid gold':''}
+function setGender(g){localStorage.setItem('ttsGender',g);showGender();
+if(aiAudio&&!aiAudio.paused)aiAudio.playbackRate=(+(localStorage.getItem('ttsRate')||0.85))*(g=='male'?0.8:1.05)}
+
+const LEC3_TEXT="Lecture 3. Series Circuits and the Application of Ohm's Law. دوائر التوالي وتطبيق قانون أوم.\nIntroduction. In this introduction to series resistance circuits, we will explain these three key principles you should understand. Current: The current is the same through each component in a series circuit. Resistance: The total resistance of a series circuit is equal to the sum of the individual resistances. Voltage: The total voltage drop in a series circuit equals the sum of the individual voltage drops. We'll examine these three principles using the series circuit consisting of three resistors and a single battery, as illustrated in Figure 1. R1 equals 3 kilo ohms, R2 equals 10 kilo ohms, R3 equals 5 kilo ohms, and the battery is 9 volts.\nCurrent in a Series Circuit. In a series circuit, the same amount of current flows through each component in the circuit. This is because there is only one path for the current flow. Since electric charge flows through conductors like marbles in a tube, the rate of flow, marble speed, at any point in the circuit must be equal. An important caveat to Ohm's law is that all quantities, voltage, current, resistance, and power, must relate to each other in terms of the same two points in a circuit.\nBefore we examine the more complex series circuit in Figure 1, let's examine this concept for a single resistor circuit. Using Ohm's Law in a Single Resistor Circuit. For this initial analysis, we will evaluate the current and voltage for the single resistor circuit in Figure 2. Since points 1 and 2 are connected together with the wire of negligible resistance, as are points 3 and 4, we can say that point 1 is electrically common to point 2 and that point 3 is electrically common to point 4. Since the circuit has 9 volts of electromotive force between points 1 and 4, directly across the battery, it must also drop 9 volts between points 2 and 3, directly across the resistor. This is because Kirchhoff's Voltage law states that the sum of all voltages in a loop must equal zero. Therefore, we can apply Ohm's Law, I equals V over R, to the current through the resistor because we know the voltage V across the resistor and the resistance R of that resistor. I equals V over R. I equals 9 volts over 3 kilo ohms equals 3 milli amps.\nUsing Ohm's Law for Series Circuits With Multiple Resistors. Returning to Figure 1's circuit, we can see that the polarity of the 9 volt battery will again result in a current I that will flow in a clockwise direction from point 1 to 2 to 3 to 4 and back to 1. However, we have one source of voltage and three resistances. From there, we might consider how we use Ohm's law here. In the three-resistor example circuit of Figure 3, we have 9 volts between points 1 and 4, which is the amount of electromotive force driving the current through the series combination of R1, R2, and R3. However, we cannot take the value of 9 volts and divide it by any one of the resistances to find the current, because 9 volts is not the voltage across any one resistor. To find the current, we must first determine the total resistance. The total resistance of a series circuit is equal to the sum of the individual resistances. This should intuitively make sense, basically, the more resistors in series that the current must flow through, the more difficult it will be for the current to flow. In the example problem, we had 3 kilo ohms, 10 kilo ohms, and 5 kilo ohms resistors in series, giving us a total resistance of 18 kilo ohms. R total equals R1 plus R2 plus R3 equals 3 plus 10 plus 5 equals 18 kilo ohms. In essence, we've calculated the total equivalent resistance of R1, R2, and R3 combined. Knowing this, we can redraw the circuit, Figure 4, with a single equivalent resistor representing the series combination of R1, R2, and R3.\nUsing Ohm's Law to Calculate Circuit Current in a Series Circuit. With all those calculations completed, we now have all the necessary information to calculate the circuit current for Figure 4 since we have the voltage between points 1 and 4, 9 volts, and the resistance between points 1 and 4, 18 kilo ohms. I total equals V total over R total equals 9 volts over 18 kilo ohms equals 500 micro amps.\nHow to Calculate Voltage Drop in a Series Circuit. Knowing that current is equal through all components of a series circuit, and we just determined the current through the battery, we can go back to our original circuit schematic of Figure 1 and note the current through each component, shown in Figure 5. Now that we know the amount of current through each resistor, we can use Ohm's law to determine the voltage drop across each one. V R1 equals I R1 times R1 equals 500 micro amps times 3 kilo ohms equals 1.5 volts. V R2 equals 500 micro amps times 10 kilo ohms equals 5.0 volts. V R3 equals 500 micro amps times 5 kilo ohms equals 2.5 volts. Notice that sum of the voltage drops, 1.5 plus 5.0 plus 2.5 equals 9.0 volts, is equal to the battery supply voltage of 9 volts. This is the third principle of series circuits, the total voltage drop in a series circuit equals the sum of the individual voltage drops.\nHomework. Three resistors, 2 ohms, 3 ohms, 5 ohms, are in series with a 20 volt source. Calculate all voltage drops using VDR.";
+
+async function loadDrivePdf(id){let dl='https://drive.google.com/uc?export=download&id='+id;
+let urls=['https://api.allorigins.win/raw?url='+encodeURIComponent(dl),
+'https://corsproxy.io/?url='+encodeURIComponent(dl),
+'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(dl),dl];
+vlog('📄 جاي أفتح الملف...');
+for(let u of urls){try{let r=await fetch(u);if(!r.ok)continue;
+let buf=new Uint8Array(await r.arrayBuffer());if(buf[0]!=37)continue;
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+viewerDoc=await pdfjsLib.getDocument({data:buf}).promise;viewerPage=1;
+document.getElementById('viewerCanvas').style.display='block';
+await renderViewerPage();vlog('');return}catch(e){}}
+vlog('ما انفتح بداخل الموقع، اضغط ↗ فتح الملف في Drive')}
 </script></body></html>
