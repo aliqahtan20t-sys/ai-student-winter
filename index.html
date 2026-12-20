@@ -156,17 +156,17 @@ let v=document.getElementById('pdfViewer');
 if(!v){v=document.createElement('div');v.id='pdfViewer';
 v.style.cssText='position:fixed;inset:0;background:#0b1220;z-index:9998;overflow:auto;padding:14px';
 document.body.appendChild(v)}
-v.style.display='block';
+v.style.display='block';setTimeout(()=>{showRate();showGender()},50);
 v.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;position:sticky;top:0;background:#0b1220;padding:10px 0">
 <button class="edit" onclick="closeViewer()">✕ إغلاق</button>
 <button class="edit" onclick="viewerSpeak()">🔊 قراءة النص</button>
 <button class="edit" onclick="viewerTranslate()">🌐 ترجمة</button>
 <button class="edit" onclick="viewerGo(-1)">⬅ السابق</button>
 <button class="edit" onclick="viewerGo(1)">التالي ➡</button>
-<b id="viewerInfo" style="color:#fff">v9</b><button class="edit" onclick="testSound()">🔊 اختبار الصوت</button></div><div id="viewerLog" style="color:#ffd700;white-space:pre-wrap;line-height:1.8"></div>
+<b id="viewerInfo" style="color:#fff">v11</b><button class="edit" id="maleBtn" onclick="setGender('male')">👨 رجل</button><button class="edit" id="femaleBtn" onclick="setGender('female')">👩 امرأة</button><button class="edit" onclick="changeRate(-0.1)">➖ أبطأ</button><b id="rateVal" style="color:#fff"></b><button class="edit" onclick="changeRate(0.1)">➕ أسرع</button></div><div id="viewerLog" style="color:#ffd700;white-space:pre-wrap;line-height:1.8"></div>
 <canvas id="viewerCanvas" style="width:100%;background:#fff;border-radius:12px"></canvas><div id="viewerFrame"></div>
 <div id="viewerText" style="color:#fff;white-space:pre-wrap;line-height:2;margin-top:14px"></div>`;
-viewerText=p.text||'';viewerDoc=null;viewerPage=1;window.viewerPdf={i,j};
+viewerText=p.text||(/series|lecture\s*\(?3|محاضرة\s*\(?3|دوائر التوالي/i.test(p.name||'')?LEC3_TEXT:'');viewerDoc=null;viewerPage=1;window.viewerPdf={i,j};
 if(String(p.data).startsWith('data:')){
 let bin=atob(p.data.split(',')[1]),arr=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)arr[k]=bin.charCodeAt(k);
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -189,7 +189,7 @@ function closeViewer(){aiStop=true;speechSynthesis.cancel();document.getElementB
 function viewerSpeak(){if(aiAudio&&!aiAudio.paused){aiStop=true;aiAudio.pause();ttsStatus('');return}
 aiAudio=new Audio();aiAudio.play().catch(()=>{});
 if(!viewerText||viewerText.startsWith('حتى تشتغل')){autoPrepareThenSpeak();return}
-speakNeural(viewerText)}
+speakGoogle(viewerText)}
 async function autoPrepareThenSpeak(){let {i,j}=window.viewerPdf;let p=subjects[i].pdfs[j];
 let m=String(p.data).match(/[?&]id=([\w-]+)/)||String(p.data).match(/\/d\/([\w-]+)/);
 if(!m){alert('هذا الملف ما بيه نص');return}
@@ -205,12 +205,12 @@ let t=await extractPdfText(buf);
 if(t&&t.trim().length>20){vlog('النص جاهز: '+t.length+' حرف');viewerText=t;p.text=t;
 document.getElementById('viewerText').textContent=t;
 save();syncToGitHub();
-speakNeural(t);return}}catch(e){}}
+speakGoogle(t);return}}catch(e){}}
 ttsStatus('');
 alert('ما كدرت أجهزه وحدي. اضغط 📝 تجهيز القراءة يم الملف واختار نفس الـPDF من جهازك مرة وحدة')}
 async function speakGoogle(text){aiStop=false;
 let gender=localStorage.getItem('ttsGender')||'female';
-let rate=+(localStorage.getItem('ttsRate')||1);
+let rate=+(localStorage.getItem('ttsRate')||0.85);
 let sentences=text.match(/[^.!؟?؛\n]+[.!؟?؛]?/g)||[text];
 let chunks=[];
 sentences.forEach(c=>{c=c.trim();if(c.length<2)return;
@@ -466,4 +466,16 @@ speechSynthesis.speak(u)}catch(e){vlog('صوت الجهاز: '+e.message)}
 let a=new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q='+encodeURIComponent('مرحبا هذا اختبار الصوت'));
 a.onplaying=()=>vlog('صوت النت بدأ');a.onerror=()=>vlog('صوت النت خطأ');
 a.play().then(()=>vlog('صوت النت اشتغل')).catch(e=>vlog('صوت النت منع: '+e.message))}
+
+function showRate(){let e=document.getElementById('rateVal');if(e)e.textContent='السرعة '+(+(localStorage.getItem('ttsRate')||0.85)).toFixed(2)}
+function changeRate(d){let r=+(localStorage.getItem('ttsRate')||0.85);r=Math.min(2,Math.max(0.5,+(r+d).toFixed(2)));
+localStorage.setItem('ttsRate',r);showRate();
+if(aiAudio&&!aiAudio.paused){let g=localStorage.getItem('ttsGender')||'female';aiAudio.playbackRate=r*(g=='male'?0.8:1.05)}}
+
+function showGender(){let g=localStorage.getItem('ttsGender')||'female';let m=document.getElementById('maleBtn'),f=document.getElementById('femaleBtn');
+if(m)m.style.outline=g=='male'?'3px solid gold':'';if(f)f.style.outline=g=='female'?'3px solid gold':''}
+function setGender(g){localStorage.setItem('ttsGender',g);showGender();
+if(aiAudio&&!aiAudio.paused)aiAudio.playbackRate=(+(localStorage.getItem('ttsRate')||0.85))*(g=='male'?0.8:1.05)}
+
+const LEC3_TEXT="Lecture 3. Series Circuits and the Application of Ohm's Law. دوائر التوالي وتطبيق قانون أوم.\nIntroduction. In this introduction to series resistance circuits, we will explain these three key principles you should understand. Current: The current is the same through each component in a series circuit. Resistance: The total resistance of a series circuit is equal to the sum of the individual resistances. Voltage: The total voltage drop in a series circuit equals the sum of the individual voltage drops. We'll examine these three principles using the series circuit consisting of three resistors and a single battery, as illustrated in Figure 1. R1 equals 3 kilo ohms, R2 equals 10 kilo ohms, R3 equals 5 kilo ohms, and the battery is 9 volts.\nCurrent in a Series Circuit. In a series circuit, the same amount of current flows through each component in the circuit. This is because there is only one path for the current flow. Since electric charge flows through conductors like marbles in a tube, the rate of flow, marble speed, at any point in the circuit must be equal. An important caveat to Ohm's law is that all quantities, voltage, current, resistance, and power, must relate to each other in terms of the same two points in a circuit.\nBefore we examine the more complex series circuit in Figure 1, let's examine this concept for a single resistor circuit. Using Ohm's Law in a Single Resistor Circuit. For this initial analysis, we will evaluate the current and voltage for the single resistor circuit in Figure 2. Since points 1 and 2 are connected together with the wire of negligible resistance, as are points 3 and 4, we can say that point 1 is electrically common to point 2 and that point 3 is electrically common to point 4. Since the circuit has 9 volts of electromotive force between points 1 and 4, directly across the battery, it must also drop 9 volts between points 2 and 3, directly across the resistor. This is because Kirchhoff's Voltage law states that the sum of all voltages in a loop must equal zero. Therefore, we can apply Ohm's Law, I equals V over R, to the current through the resistor because we know the voltage V across the resistor and the resistance R of that resistor. I equals V over R. I equals 9 volts over 3 kilo ohms equals 3 milli amps.\nUsing Ohm's Law for Series Circuits With Multiple Resistors. Returning to Figure 1's circuit, we can see that the polarity of the 9 volt battery will again result in a current I that will flow in a clockwise direction from point 1 to 2 to 3 to 4 and back to 1. However, we have one source of voltage and three resistances. From there, we might consider how we use Ohm's law here. In the three-resistor example circuit of Figure 3, we have 9 volts between points 1 and 4, which is the amount of electromotive force driving the current through the series combination of R1, R2, and R3. However, we cannot take the value of 9 volts and divide it by any one of the resistances to find the current, because 9 volts is not the voltage across any one resistor. To find the current, we must first determine the total resistance. The total resistance of a series circuit is equal to the sum of the individual resistances. This should intuitively make sense, basically, the more resistors in series that the current must flow through, the more difficult it will be for the current to flow. In the example problem, we had 3 kilo ohms, 10 kilo ohms, and 5 kilo ohms resistors in series, giving us a total resistance of 18 kilo ohms. R total equals R1 plus R2 plus R3 equals 3 plus 10 plus 5 equals 18 kilo ohms. In essence, we've calculated the total equivalent resistance of R1, R2, and R3 combined. Knowing this, we can redraw the circuit, Figure 4, with a single equivalent resistor representing the series combination of R1, R2, and R3.\nUsing Ohm's Law to Calculate Circuit Current in a Series Circuit. With all those calculations completed, we now have all the necessary information to calculate the circuit current for Figure 4 since we have the voltage between points 1 and 4, 9 volts, and the resistance between points 1 and 4, 18 kilo ohms. I total equals V total over R total equals 9 volts over 18 kilo ohms equals 500 micro amps.\nHow to Calculate Voltage Drop in a Series Circuit. Knowing that current is equal through all components of a series circuit, and we just determined the current through the battery, we can go back to our original circuit schematic of Figure 1 and note the current through each component, shown in Figure 5. Now that we know the amount of current through each resistor, we can use Ohm's law to determine the voltage drop across each one. V R1 equals I R1 times R1 equals 500 micro amps times 3 kilo ohms equals 1.5 volts. V R2 equals 500 micro amps times 10 kilo ohms equals 5.0 volts. V R3 equals 500 micro amps times 5 kilo ohms equals 2.5 volts. Notice that sum of the voltage drops, 1.5 plus 5.0 plus 2.5 equals 9.0 volts, is equal to the battery supply voltage of 9 volts. This is the third principle of series circuits, the total voltage drop in a series circuit equals the sum of the individual voltage drops.\nHomework. Three resistors, 2 ohms, 3 ohms, 5 ohms, are in series with a 20 volt source. Calculate all voltage drops using VDR.";
 </script></body></html>
