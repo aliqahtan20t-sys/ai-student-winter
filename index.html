@@ -150,7 +150,9 @@ img.src=URL.createObjectURL(f)})}
 drawImgs();
 function toggleFast(){document.body.classList.toggle('fast');localStorage.setItem('fastMode',document.body.classList.contains('fast')?1:0)}
 if(localStorage.getItem('fastMode')=='1')document.body.classList.add('fast');
-function openPdf(i,j){let p=subjects[i].pdfs[j];let m=p.data.match(/[?&]id=([\w-]+)/);
+function openPdf(i,j){let p=subjects[i].pdfs[j];
+aiAudio=new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=');aiAudio.play().catch(()=>{});
+ttsStatus('🔊 جاي أجهز الصوت...');let m=p.data.match(/[?&]id=([\w-]+)/);
 if(m){window.open('https://drive.google.com/file/d/'+m[1]+'/view','_blank');return}
 let parts=p.data.split(','),bin=atob(parts[1]),arr=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)arr[k]=bin.charCodeAt(k);
 window.open(URL.createObjectURL(new Blob([arr],{type:'application/pdf'})),'_blank')}
@@ -246,7 +248,8 @@ for(let i=0;i<30;i++)flakes.push({x:Math.random()*innerWidth,y:Math.random()*inn
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')
 
 // قراءة PDF صوتياً بالعربي والإنكليزي
-async function readPdf(i,j){if(speechSynthesis.speaking||(aiAudio&&!aiAudio.paused)){aiStop=true;speechSynthesis.cancel();if(aiAudio)aiAudio.pause();return}
+function ttsStatus(t){let e=document.getElementById('ttsStatus');if(!e){e=document.createElement('div');e.id='ttsStatus';e.style.cssText='position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:12px 20px;border-radius:16px;z-index:9999;font-weight:bold';document.body.appendChild(e)}e.textContent=t;e.style.display=t?'block':'none'}
+async function readPdf(i,j){if(speechSynthesis.speaking||(aiAudio&&!aiAudio.paused)){aiStop=true;speechSynthesis.cancel();if(aiAudio)aiAudio.pause();ttsStatus('');return}
 let p=subjects[i].pdfs[j];
 if(typeof pdfjsLib=='undefined'){alert('انتظر ثواني وحاول مرة ثانية');return}
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -294,7 +297,7 @@ let token=await edgeToken();
 let url='wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=6A5AA1D4EAFF4E9FB37E23D68491D6F4&Sec-MS-GEC='+token+'&Sec-MS-GEC-Version=1-130.0.2849.68';
 let ws=new WebSocket(url);ws.binaryType='arraybuffer';let parts=[],done=false;
 let fail=e=>{if(!done){done=true;try{ws.close()}catch(x){}rej(e)}};
-setTimeout(()=>fail('timeout'),20000);
+setTimeout(()=>fail('timeout'),7000);
 ws.onerror=fail;
 ws.onopen=()=>{let ts=new Date().toISOString();
 ws.send('X-Timestamp:'+ts+'\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n{"context":{"synthesis":{"audio":{"metadataoptions":{"sentenceBoundaryEnabled":"false","wordBoundaryEnabled":"false"},"outputFormat":"audio-24khz-48kbitrate-mono-mp3"}}}}');
@@ -317,8 +320,8 @@ if(cur)groups.push(cur);
 for(let g of groups){if(aiStop)return;
 let voice=g.lang=='ar'?(gender=='male'?'ar-SA-HamedNeural':'ar-SA-ZariyahNeural'):(gender=='male'?'en-US-GuyNeural':'en-US-JennyNeural');
 try{let blob=await edgeTTS(g.text,voice,rate);
-await new Promise(r=>{aiAudio=new Audio(URL.createObjectURL(blob));aiAudio.onended=r;aiAudio.onerror=r;aiAudio.play().catch(r)})}
-catch(e){await speakDevice(g.text,g.lang,gender,rate)}}}
+await new Promise(r=>{if(!aiAudio)aiAudio=new Audio();aiAudio.src=URL.createObjectURL(blob);aiAudio.onended=r;aiAudio.onerror=r;ttsStatus('🔊 جاي يقرأ... اضغط استمع حتى توقف');aiAudio.play().catch(()=>speakDevice(g.text,g.lang,gender,rate).then(r))})}
+catch(e){ttsStatus('🔊 جاي يقرأ بصوت الجهاز...');await speakDevice(g.text,g.lang,gender,rate)}}ttsStatus('')}
 function speakDevice(text,lang,gender,rate){return new Promise(r=>{
 let u=new SpeechSynthesisUtterance(text);u.lang=lang=='ar'?'ar-SA':'en-US';u.rate=rate;
 u.pitch=gender=='male'?0.6:1.4;
