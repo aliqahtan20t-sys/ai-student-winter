@@ -57,7 +57,7 @@ nav div{cursor:pointer;flex:1 1 0;min-width:0;line-height:1.5;white-space:nowrap
 
 </section><section id="lectures" class="page"><h2>🎬 المحاضرات</h2><p>فيديو أو رابط يوتيوب — المشاهدة والتحميل للجميع</p><div id="fold-lectures"></div>
 <label class="add ownerOnly" style="text-align:center;cursor:pointer">+ رفع فيديو<input type="file" accept="video/*" multiple hidden onchange="uploadVids(this)"></label>
-<button class="add ownerOnly" style="margin-top:10px" onclick="addYoutube()">▶️ إضافة رابط يوتيوب</button><div id="lecList"></div></section>
+<button class="add ownerOnly" style="margin-top:10px" onclick="addYoutube()">▶️ إضافة رابط يوتيوب</button><button class="add ownerOnly" style="margin-top:10px" onclick="addLecDrive()">☁️ إضافة فيديو من Google Drive</button><div id="lecList"></div></section>
 
 <section id="questions" class="page"><h2>❓ أسئلة</h2><p>سؤال وجواب — التحميل للجميع</p><div id="fold-questions"></div>
 <button class="add ownerOnly" onclick="addQA()">+ إضافة سؤال وجواب</button><div id="qaList"></div>
@@ -103,8 +103,9 @@ let lecs=JSON.parse(localStorage.getItem('lectures')||'[]');
 function drawLecs(){lecList.innerHTML=lecs.map((l,i)=>[l,i]).filter(([l])=>(l.subj||'عام')==cur.lectures).map(([l,i])=>`<div style="margin:16px 0"><h3>${l.title}</h3>${l.yt?`<iframe src="https://www.youtube.com/embed/${l.yt}" allowfullscreen></iframe><a class="dl" href="https://youtu.be/${l.yt}" target="_blank">▶️ فتح باليوتيوب</a>`:`<video src="${l.data}" controls></video><a class="dl" href="${l.data}" download="${l.title}">⬇ تحميل الفيديو</a>`} <button class="del ownerOnly" onclick="delLec(${i})">🗑 حذف</button></div>`).join('')||'<p>ماكو محاضرات بعد</p>'}
 function saveLecs(){store('lectures',lecs);drawLecs()}
 function delLec(i){lecs.splice(i,1);saveLecs()}
-function addYoutube(){let u=prompt('الصق رابط اليوتيوب');if(!u)return;let m=u.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?[^ ]*v=|shorts\/|embed\/|live\/|v\/))([\w-]{6,})/);if(!m)return alert('الرابط مو صحيح');lecs.push({subj:cur.lectures,title:prompt('عنوان المحاضرة')||'محاضرة',yt:m[1]});saveLecs()}
-function uploadVids(input){[...input.files].forEach(f=>{let r=new FileReader();r.onload=e=>{lecs.push({subj:cur.lectures,title:f.name,data:e.target.result});saveLecs()};r.readAsDataURL(f)})}
+function addYoutube(){let u=prompt('الصق رابط اليوتيوب');if(!u)return;let m=u.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?[^ ]*v=|shorts\/|embed\/|live\/|v\/))([\w-]{6,})/);if(!m)return alert('الرابط مو صحيح');let subj=String(cur.lectures).trim();lecs.push({subj,title:prompt('عنوان المحاضرة')||'محاضرة',yt:m[1]});saveLecs();drawFolders();alert('انضافت المحاضرة بمادة: '+subj)}
+function uploadVids(input){let files=[...input.files];input.value='';let subj=String(cur.lectures).trim();files.forEach(f=>{if(f.size>6000000){alert('هذا الفيديو جبير ('+Math.round(f.size/1048576)+'MB)، ارفعه على Google Drive وضيفه من زر فيديو من Drive حتى يطلع عند الكل');return}let r=new FileReader();r.onload=e=>{lecs.push({subj,title:f.name,data:e.target.result});cur.lectures=subj;saveLecs();drawFolders();alert('انضافت المحاضرة بمادة: '+subj)};r.onerror=()=>alert('ما كدرت أقرأ الفيديو');r.readAsDataURL(f)})}
+function addLecDrive(){let u=prompt('الصق رابط فيديو Google Drive');if(!u)return;let m=u.match(/\/d\/([\w-]+)/)||u.match(/[?&]id=([\w-]+)/);if(!m)return alert('الرابط مو صحيح');let subj=String(cur.lectures).trim();lecs.push({subj,title:prompt('عنوان المحاضرة')||'محاضرة',data:'https://drive.google.com/uc?export=download&id='+m[1]});saveLecs();alert('انضافت المحاضرة بمادة: '+subj)}
 drawLecs();
 // الأسئلة سؤال جواب + ملفات
 let qas=JSON.parse(localStorage.getItem('qas')||'[]');
@@ -128,7 +129,12 @@ drawExams();
 let imgs=JSON.parse(localStorage.getItem('taskheetImgs')||'[]');
 function drawImgs(){gallery.innerHTML=imgs.map((x,i)=>[typeof x=='string'?{src:x}:x,i]).filter(([x])=>String(x.subj||'عام').trim()==String(cur.taskheet).trim()).map(([x,i])=>`<figure><img src="${x.src}" onclick="viewerImg.src=this.src;viewerDl.href=this.src;viewer.style.display='flex'"><a class="dl" href="${x.src}" download="taskheet-${i+1}.jpg">⬇ تحميل</a> <button class="del ownerOnly" onclick="delImg(${i})">🗑 حذف</button></figure>`).join('')||'<p>ماكو صور بهاي المادة بعد</p>'}
 function delImg(i){imgs.splice(i,1);store('taskheetImgs',imgs);drawImgs()}
-function uploadImgs(input){let files=[...input.files];input.value='';let subj=String(cur.taskheet).trim();files.forEach(f=>{let img=new Image();img.onload=()=>{let cv=document.createElement('canvas'),sc=Math.min(1,700/img.width);cv.width=img.width*sc;cv.height=img.height*sc;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);imgs.push({src:cv.toDataURL('image/jpeg',.6),subj});cur.taskheet=subj;store('taskheetImgs',imgs);drawFolders();drawImgs()};img.onerror=()=>alert('ما كدرت أقرأ هاي الصورة، جرّب صورة ثانية');img.src=URL.createObjectURL(f)})}
+function uploadImgs(input){let files=[...input.files];input.value='';let subj=String(cur.taskheet).trim();
+if(!files.length)return;
+files.forEach(f=>{let done=src=>{imgs.push({src,subj});cur.taskheet=subj;store('taskheetImgs',imgs);drawFolders();drawImgs();alert('انضافت الصورة بمادة: '+subj)};
+let img=new Image();img.onload=()=>{try{let cv=document.createElement('canvas'),sc=Math.min(1,700/img.width);cv.width=img.width*sc;cv.height=img.height*sc;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);done(cv.toDataURL('image/jpeg',.6))}catch(e){let r=new FileReader();r.onload=ev=>done(ev.target.result);r.readAsDataURL(f)}};
+img.onerror=()=>{let r=new FileReader();r.onload=ev=>done(ev.target.result);r.onerror=()=>alert('ما كدرت أقرأ هاي الصورة، جرّب صورة ثانية');r.readAsDataURL(f)};
+img.src=URL.createObjectURL(f)})}
 drawImgs();
 function toggleFast(){document.body.classList.toggle('fast');localStorage.setItem('fastMode',document.body.classList.contains('fast')?1:0)}
 if(localStorage.getItem('fastMode')=='1')document.body.classList.add('fast');
@@ -142,13 +148,13 @@ function linkGithub(){let t=prompt('الصق توكن GitHub مالك');if(t){lo
 let pushTimer;
 function pushData(){let token=localStorage.getItem('ghToken');if(!token||!document.body.classList.contains('owner'))return;
 clearTimeout(pushTimer);pushTimer=setTimeout(async()=>{
-let data={updated:Date.now(),subjects,qas,exams,lecs:lecs.filter(l=>l.yt),finalSubs:finalSubs.map(s=>({...s,items:(s.items||[]).filter(x=>x.type!='video'||String(x.data).startsWith('http'))})),imgs:imgs.slice(-30),quotes,secHidden};localStorage.setItem('lastSync',data.updated);
+let data={updated:Date.now(),subjects,qas,exams,lecs:lecs.filter(l=>l.yt||String(l.data||'').startsWith('http')),finalSubs:finalSubs.map(s=>({...s,items:(s.items||[]).filter(x=>x.type!='video'||String(x.data).startsWith('http'))})),imgs:imgs.slice(-30),quotes,secHidden};localStorage.setItem('lastSync',data.updated);
 let content=btoa(unescape(encodeURIComponent(JSON.stringify(data))));
 let headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json'};
 let sha;let r=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+DATA_FILE,{headers});
 if(r.ok)sha=(await r.json()).sha;
 let res=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+DATA_FILE,{method:'PUT',headers,body:JSON.stringify({message:'تحديث البيانات',content,sha})});
-if(!res.ok)alert('ما انحفظ عند الكل، تأكد من التوكن')},800)}
+if(!res.ok)alert('ما انحفظ عند الكل، رمز الخطأ '+res.status+' — تأكد من التوكن')},800)}
 async function pullData(){try{let r=await fetch('https://raw.githubusercontent.com/'+REPO+'/main/'+DATA_FILE+'?t='+Date.now(),{cache:'no-store'});
 if(!r.ok)return;let d=await r.json();
 if(d.updated&&d.updated<=+(localStorage.getItem('lastSync')||0))return;
@@ -181,9 +187,9 @@ function addFinalSub(){let ar=prompt('اسم المادة بالعربي');if(!a
 function renameFinalSub(i){let ar=prompt('اسم المادة',finalSubs[i].ar);if(ar)finalSubs[i].ar=ar;let en=prompt('English name',finalSubs[i].en||'');if(en!==null)finalSubs[i].en=en;saveFinal()}
 function delFinalSub(i){if(confirm('تحذف مادة '+finalSubs[i].ar+' وكل اللي بداخلها؟')){finalSubs.splice(i,1);saveFinal()}}
 function delFinalItem(i,j){finalSubs[i].items.splice(j,1);saveFinal()}
-function uploadFinal(i,input,type){let files=[...input.files];input.value='';files.forEach(f=>{if(f.size>6000000){alert('هذا الملف جبير ('+Math.round(f.size/1048576)+'MB)، ارفعه على Google Drive وضيفه من زر Drive حتى يطلع عند الكل');return}let r=new FileReader();r.onload=e=>{(finalSubs[i].items=finalSubs[i].items||[]).push({type,name:f.name,data:e.target.result});saveFinal()};r.onerror=()=>alert('ما كدرت أقرأ الملف');r.readAsDataURL(f)})}
-function addFinalDrive(i,type){let u=prompt('الصق رابط ملف Google Drive');if(!u)return;let m=u.match(/\/d\/([\w-]+)/)||u.match(/[?&]id=([\w-]+)/);if(!m)return alert('الرابط مو صحيح');let name=prompt('اسم الملف')||(type=='pdf'?'ملف PDF':'فيديو');(finalSubs[i].items=finalSubs[i].items||[]).push({type,name,data:'https://drive.google.com/uc?export=download&id='+m[1]});saveFinal()}
-function addFinalYt(i){let u=prompt('الصق رابط اليوتيوب');if(!u)return;let m=u.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?[^ ]*v=|shorts\/|embed\/|live\/|v\/))([\w-]{6,})/);if(!m)return alert('الرابط مو صحيح');(finalSubs[i].items=finalSubs[i].items||[]).push({type:'yt',name:prompt('عنوان الفيديو')||'فيديو يوتيوب',yt:m[1]});saveFinal()}
+function uploadFinal(i,input,type){let files=[...input.files];input.value='';files.forEach(f=>{if(f.size>6000000){alert('هذا الملف جبير ('+Math.round(f.size/1048576)+'MB)، ارفعه على Google Drive وضيفه من زر Drive حتى يطلع عند الكل');return}let r=new FileReader();r.onload=e=>{(finalSubs[i].items=finalSubs[i].items||[]).push({type,name:f.name,data:e.target.result});saveFinal();alert('انضاف '+(type=='pdf'?'الـPDF':'الفيديو')+' بمادة: '+finalSubs[i].ar)};r.onerror=()=>alert('ما كدرت أقرأ الملف');r.readAsDataURL(f)})}
+function addFinalDrive(i,type){let u=prompt('الصق رابط ملف Google Drive');if(!u)return;let m=u.match(/\/d\/([\w-]+)/)||u.match(/[?&]id=([\w-]+)/);if(!m)return alert('الرابط مو صحيح');let name=prompt('اسم الملف')||(type=='pdf'?'ملف PDF':'فيديو');(finalSubs[i].items=finalSubs[i].items||[]).push({type,name,data:'https://drive.google.com/uc?export=download&id='+m[1]});saveFinal();alert('انضاف بمادة: '+finalSubs[i].ar)}
+function addFinalYt(i){let u=prompt('الصق رابط اليوتيوب');if(!u)return;let m=u.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?[^ ]*v=|shorts\/|embed\/|live\/|v\/))([\w-]{6,})/);if(!m)return alert('الرابط مو صحيح');(finalSubs[i].items=finalSubs[i].items||[]).push({type:'yt',name:prompt('عنوان الفيديو')||'فيديو يوتيوب',yt:m[1]});saveFinal();alert('انضاف رابط اليوتيوب بمادة: '+finalSubs[i].ar)}
 function openFinalPdf(i,j){let p=finalSubs[i].items[j];let m=p.data.match(/[?&]id=([\w-]+)/);if(m){window.open('https://drive.google.com/file/d/'+m[1]+'/view','_blank');return}let parts=p.data.split(','),bin=atob(parts[1]),arr=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)arr[k]=bin.charCodeAt(k);window.open(URL.createObjectURL(new Blob([arr],{type:'application/pdf'})),'_blank')}
 drawFinal();
 // مواد داخل كل قسم
