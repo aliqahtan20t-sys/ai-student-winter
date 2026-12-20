@@ -163,7 +163,7 @@ v.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;position:sticky;top
 <button class="edit" onclick="viewerTranslate()">🌐 ترجمة</button>
 <button class="edit" onclick="viewerGo(-1)">⬅ السابق</button>
 <button class="edit" onclick="viewerGo(1)">التالي ➡</button>
-<b id="viewerInfo" style="color:#fff"></b></div>
+<b id="viewerInfo" style="color:#fff">v9</b><button class="edit" onclick="testSound()">🔊 اختبار الصوت</button></div><div id="viewerLog" style="color:#ffd700;white-space:pre-wrap;line-height:1.8"></div>
 <canvas id="viewerCanvas" style="width:100%;background:#fff;border-radius:12px"></canvas><div id="viewerFrame"></div>
 <div id="viewerText" style="color:#fff;white-space:pre-wrap;line-height:2;margin-top:14px"></div>`;
 viewerText=p.text||'';viewerDoc=null;viewerPage=1;window.viewerPdf={i,j};
@@ -197,12 +197,12 @@ let dl='https://drive.google.com/uc?export=download&id='+m[1];
 let urls=[dl,'https://api.allorigins.win/raw?url='+encodeURIComponent(dl),
 'https://corsproxy.io/?url='+encodeURIComponent(dl),
 'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(dl)];
-ttsStatus('📝 جاي أجهز نص الملف وحدي، انتظر شوية...');
+ttsStatus('📝 جاي أجهز نص الملف وحدي، انتظر شوية...');vlog('جاي أجهز النص من Drive');
 for(let u of urls){try{let r=await fetch(u);if(!r.ok)continue;
 let buf=new Uint8Array(await r.arrayBuffer());
 if(buf[0]!=37)continue;
 let t=await extractPdfText(buf);
-if(t&&t.trim().length>20){viewerText=t;p.text=t;
+if(t&&t.trim().length>20){vlog('النص جاهز: '+t.length+' حرف');viewerText=t;p.text=t;
 document.getElementById('viewerText').textContent=t;
 save();syncToGitHub();
 speakNeural(t);return}}catch(e){}}
@@ -447,7 +447,7 @@ if(cur&&cur.lang==lang&&cur.text.length+c.length<450)cur.text+=' '+c;
 else{if(cur)groups.push(cur);cur={lang,text:c}}});
 if(cur)groups.push(cur);
 let voiceOf=g=>g.lang=='ar'?(gender=='male'?'ar-IQ-BasselNeural':'ar-IQ-RanaNeural'):(gender=='male'?'en-US-GuyNeural':'en-US-JennyNeural');
-ttsStatus('🔊 جاي أجهز صوت الذكاء الاصطناعي...');
+ttsStatus('🔊 جاي أجهز صوت الذكاء الاصطناعي...');vlog('النص موجود، جاي أجهز الصوت');
 let next=Promise.race([edgeTTS(groups[0].text,voiceOf(groups[0]),rate).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),6000))]);
 for(let k=0;k<groups.length;k++){if(aiStop)break;
 let blob=await next;
@@ -457,4 +457,13 @@ ttsStatus('🔊 جاي يقرأ بصوت ذكاء اصطناعي... اضغط ق�
 await new Promise(r=>{aiAudio.src=URL.createObjectURL(blob);
 aiAudio.onended=r;aiAudio.onerror=r;aiAudio.play().catch(()=>r())})}
 ttsStatus('')}
+
+function vlog(m){let e=document.getElementById('viewerLog');if(e)e.textContent+=m+'\n'}
+async function testSound(){vlog('بدء الاختبار');
+try{let u=new SpeechSynthesisUtterance('مرحبا، هذا اختبار الصوت');u.lang='ar-SA';
+u.onstart=()=>vlog('صوت الجهاز بدأ');u.onerror=e=>vlog('صوت الجهاز خطأ: '+e.error);
+speechSynthesis.speak(u)}catch(e){vlog('صوت الجهاز: '+e.message)}
+let a=new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q='+encodeURIComponent('مرحبا هذا اختبار الصوت'));
+a.onplaying=()=>vlog('صوت النت بدأ');a.onerror=()=>vlog('صوت النت خطأ');
+a.play().then(()=>vlog('صوت النت اشتغل')).catch(e=>vlog('صوت النت منع: '+e.message))}
 </script></body></html>
