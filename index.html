@@ -98,7 +98,7 @@ let secSubjects=JSON.parse(localStorage.getItem('secSubjects')||'null');
 if(!localStorage.getItem('secSubjectsReset')){secSubjects={lectures:[],questions:[],exams:[],taskheet:[]};localStorage.setItem('secSubjects',JSON.stringify(secSubjects));localStorage.setItem('secSubjectsReset','1')}
 if(!secSubjects)secSubjects={lectures:[],questions:[],exams:[],taskheet:[]}
 function render(){num.textContent=subjects.length+' مواد';list.innerHTML=subjects.length?subjects.map((s,i)=>`<div class="card"><h3>${s.ar}</h3><small>${s.en}</small>
-<div>${(s.pdfs||[]).map((p,j)=>`📄 ${p.name} <button class="edit" onclick="openPdf(${i},${j})">👁 فتح سريع</button> <button class="edit" onclick="readPdf(${i},${j})">🔊 استمع</button> <button class="edit ownerOnly" onclick="prepareRead(${i},${j})">📝 تجهيز القراءة</button> <a class="dl" href="${p.data}" download="${p.name}">⬇ تحميل</a> <button class="del ownerOnly" onclick="delPdf(${i},${j})">🗑 حذف</button>`).join('<br>')||'No PDF files yet'}</div>
+<div>${(s.pdfs||[]).map((p,j)=>`📄 ${p.name} <button class="edit" onclick="openPdf(${i},${j})">👁 فتح سريع</button> <button class="edit" onclick="readPdf(${i},${j})">🔊 استمع ٢</button> <button class="edit ownerOnly" onclick="prepareRead(${i},${j})">📝 تجهيز القراءة</button> <a class="dl" href="${p.data}" download="${p.name}">⬇ تحميل</a> <button class="del ownerOnly" onclick="delPdf(${i},${j})">🗑 حذف</button>`).join('<br>')||'No PDF files yet'}</div>
 <div style="margin-top:10px"><button class="edit ownerOnly" onclick="renameS(${i})">✏️ تعديل</button> <button class="del ownerOnly" onclick="delS(${i})">🗑 حذف</button>
 <label class="add ownerOnly" style="text-align:center;cursor:pointer;margin-top:10px">📄 + رفع PDF من الجهاز<input type="file" accept="application/pdf" multiple hidden onchange="addPdf(${i},this)"></label> <button class="add ownerOnly" onclick="addDrivePdf(${i})">☁️ + PDF من Google Drive</button></div></div>`).join(''):'<p style="text-align:center">ماكو مواد بعد</p>'}
 
@@ -310,18 +310,22 @@ async function speakAI(text){aiStop=false;
 let gender=localStorage.getItem('ttsGender')||'female';
 let rate=+(localStorage.getItem('ttsRate')||1);
 let sentences=text.match(/[^.!؟?؛\n]+[.!؟?؛]?/g)||[text];
-let groups=[];let cur='';
+let chunks=[];
 sentences.forEach(c=>{c=c.trim();if(!c)return;
 let ar=(c.match(/[\u0600-\u06FF]/g)||[]).length,en=(c.match(/[A-Za-z]/g)||[]).length;
 let lang=ar>=en?'ar':'en';
-if(cur&&cur.lang==lang&&cur.text.length+c.length<700)cur.text+=' '+c;
-else{if(cur)groups.push(cur);cur={lang,text:c}}});
-if(cur)groups.push(cur);
-for(let g of groups){if(aiStop)return;
-let voice=g.lang=='ar'?(gender=='male'?'ar-SA-HamedNeural':'ar-SA-ZariyahNeural'):(gender=='male'?'en-US-GuyNeural':'en-US-JennyNeural');
-try{let blob=await edgeTTS(g.text,voice,rate);
-await new Promise(r=>{if(!aiAudio)aiAudio=new Audio();aiAudio.src=URL.createObjectURL(blob);aiAudio.onended=r;aiAudio.onerror=r;ttsStatus('🔊 جاي يقرأ... اضغط استمع حتى توقف');aiAudio.play().catch(()=>speakDevice(g.text,g.lang,gender,rate).then(r))})}
-catch(e){ttsStatus('🔊 جاي يقرأ بصوت الجهاز...');await speakDevice(g.text,g.lang,gender,rate)}}ttsStatus('')}
+while(c.length>180){let cut=c.lastIndexOf(' ',180);if(cut<50)cut=180;chunks.push({lang,text:c.slice(0,cut)});c=c.slice(cut).trim()}
+if(c)chunks.push({lang,text:c})});
+for(let g of chunks){if(aiStop)break;
+ttsStatus('🔊 جاي يقرأ... اضغط استمع حتى توقف');
+let url='https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl='+g.lang+'&q='+encodeURIComponent(g.text);
+let ok=await new Promise(r=>{if(!aiAudio)aiAudio=new Audio();
+aiAudio.src=url;aiAudio.preservesPitch=false;
+aiAudio.playbackRate=rate*(gender=='male'?0.82:1.05);
+aiAudio.onended=()=>r(true);aiAudio.onerror=()=>r(false);
+aiAudio.play().then(()=>{}).catch(()=>r(false))});
+if(!ok&&!aiStop){ttsStatus('🔊 جاي يقرأ بصوت الجهاز...');await speakDevice(g.text,g.lang,gender,rate)}}
+ttsStatus('')}
 function speakDevice(text,lang,gender,rate){return new Promise(r=>{
 let u=new SpeechSynthesisUtterance(text);u.lang=lang=='ar'?'ar-SA':'en-US';u.rate=rate;
 u.pitch=gender=='male'?0.6:1.4;
