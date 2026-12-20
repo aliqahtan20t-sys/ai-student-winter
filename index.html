@@ -269,7 +269,14 @@ let urls=[direct,alt,gdoc,
 'https://api.codetabs.com/v1/proxy?quest='+enc(alt)];
 for(let u of urls){try{let ctl=new AbortController();setTimeout(()=>ctl.abort(),10000);
 let r=await fetch(u,{signal:ctl.signal});if(!r.ok)continue;let buf=new Uint8Array(await r.arrayBuffer());
-let head=new TextDecoder().decode(buf.slice(0,1024));if(head.includes('%PDF')){arr=buf;break}}catch(e){}}
+let head=new TextDecoder().decode(buf.slice(0,1024));if(head.includes('%PDF')){arr=buf;break}
+let html=new TextDecoder().decode(buf);
+let um=html.match(/name="uuid" value="([^"]+)"/);
+if(um){let u2='https://drive.usercontent.google.com/download?id='+m[1]+'&export=download&confirm=t&uuid='+um[1];
+for(let v of [u2,'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u2),'https://api.cors.lol/?url='+encodeURIComponent(u2)]){
+try{let r2=await fetch(v);if(!r2.ok)continue;let b2=new Uint8Array(await r2.arrayBuffer());
+if(new TextDecoder().decode(b2.slice(0,1024)).includes('%PDF')){arr=b2;break}}catch(e){}}
+if(arr)break}}catch(e){}}
 if(!arr){alert('ما كدرت أوصل لملف Drive، تأكد إن مشاركة الملف على أي شخص لديه الرابط');return}}
 let doc=await pdfjsLib.getDocument({data:arr}).promise,text='';
 for(let pg=1;pg<=doc.numPages;pg++){let page=await doc.getPage(pg);let tc=await page.getTextContent();text+=tc.items.map(x=>x.str).join(' ')+'. '}
