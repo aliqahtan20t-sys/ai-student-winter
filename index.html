@@ -152,7 +152,7 @@ function linkGithub(){let t=prompt('الصق توكن GitHub مالك');if(t){lo
 let pushTimer;
 function pushData(){let token=localStorage.getItem('ghToken');if(!token||!document.body.classList.contains('owner'))return;
 clearTimeout(pushTimer);pushTimer=setTimeout(async()=>{
-let data={updated:Date.now(),subjects,qas,exams,lecs:lecs.filter(l=>l.yt||String(l.data||'').startsWith('http')),finalSubs:finalSubs.map(s=>({...s,items:(s.items||[]).filter(x=>x.type!='video'||String(x.data).startsWith('http'))})),imgs:imgs.slice(-30),quotes,secSubjects};localStorage.setItem('lastSync',data.updated);
+let data={updated:Date.now(),subjects,qas,exams,lecs:lecs.filter(l=>l.yt||String(l.data||'').startsWith('http')),finalSubs:finalSubs.map(s=>({...s,items:(s.items||[]).filter(x=>x.type!='video'||String(x.data).startsWith('http'))})),imgs:imgs.slice(-30),quotes,secSubjects,secResetV:2};localStorage.setItem('lastSync',data.updated);
 let content=btoa(unescape(encodeURIComponent(JSON.stringify(data))));
 let headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json'};
 let sha;let r=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+DATA_FILE,{headers});
@@ -169,10 +169,10 @@ if(d.exams){exams=d.exams;localStorage.setItem('exams',JSON.stringify(exams));dr
 if(d.lecs){lecs=d.lecs;localStorage.setItem('lectures',JSON.stringify(lecs));drawLecs()}
 if(d.finalSubs){finalSubs=d.finalSubs;localStorage.setItem('finalSubs',JSON.stringify(finalSubs));drawFinal()}
 if(d.imgs){imgs=d.imgs;localStorage.setItem('taskheetImgs',JSON.stringify(imgs));drawImgs()}
-if(d.secSubjects&&localStorage.getItem('secSubjectsPushed')){secSubjects=d.secSubjects;localStorage.setItem('secSubjects',JSON.stringify(secSubjects));drawFolders()}if(d.quotes){quotes=d.quotes;localStorage.setItem('quotes',JSON.stringify(quotes));if(typeof drawQuote=='function')drawQuote()}
+if(d.secSubjects&&d.secResetV>=2){secSubjects=d.secSubjects;localStorage.setItem('secSubjects',JSON.stringify(secSubjects));drawFolders()}if(d.quotes){quotes=d.quotes;localStorage.setItem('quotes',JSON.stringify(quotes));if(typeof drawQuote=='function')drawQuote()}
 }catch(e){}}
 pullData();
-setTimeout(()=>{if(!localStorage.getItem('secSubjectsPushed')){localStorage.setItem('secSubjectsPushed','1');if(typeof pushData=='function')pushData()}},2000);
+setTimeout(()=>{if(typeof pushData=='function')pushData()},2000);
 
 // يوم الفاينل
 let finalSubs=JSON.parse(localStorage.getItem('finalSubs')||'[]');
@@ -201,7 +201,7 @@ drawFinal();
 let secHidden=JSON.parse(localStorage.getItem('secHidden')||'{}');
 function folderNames(sec){return ['عام',...(secSubjects[sec]||[])]}
 function drawFolders(){['lectures','questions','exams','taskheet'].forEach(sec=>{let el=document.getElementById('fold-'+sec);if(!el)return;if(!folderNames(sec).includes(cur[sec]))cur[sec]='عام';
-el.innerHTML='<h3>📚 المواد</h3>'+folderNames(sec).map(n=>`<button class="edit" style="${cur[sec]==n?'background:var(--accent);color:#111':''}" onclick="pickSub('${sec}','${n.replace(/'/g,"")}')">${n}</button>`).join(' ')
+el.innerHTML=(sec=='taskheet'?'':'<h3>📚 المواد</h3>')+folderNames(sec).map(n=>`<button class="edit" style="${cur[sec]==n?'background:var(--accent);color:#111':''}" onclick="pickSub('${sec}','${n.replace(/'/g,"")}')">${n}</button>`).join(' ')
 +(cur[sec]!='عام'?`<button class="del ownerOnly" onclick="delSecSub('${sec}')">🗑 حذف مادة ${cur[sec]} من هذا القسم بس</button>`:'')+`<p>انت هسه بداخل مادة: <b>${cur[sec]}</b> — أي إضافة تسويها تنحط بداخلها</p><button class="add ownerOnly" onclick="addSecSub('${sec}')">+ إضافة مادة</button>`})}
 function pickSub(sec,n){cur[sec]=String(n).trim();drawFolders();[drawLecs,drawQAs,drawQs,drawExams,drawImgs].forEach(f=>{try{f()}catch(e){}})}
 function addSecSub(sec){let ar=prompt('اسم المادة');if(!ar)return;ar=ar.trim();secSubjects[sec]=secSubjects[sec]||[];if(!secSubjects[sec].includes(ar))secSubjects[sec].push(ar);store('secSubjects',secSubjects);cur[sec]=ar;drawFolders();pickSub(sec,ar);alert('انضافت مادة '+ar+' بهذا القسم بس')}
