@@ -7,7 +7,7 @@ body{margin:0;background:var(--bg);color:var(--txt,#fff);padding:72px 14px 110px
 .lights:before{content:'';position:absolute;top:-30px;right:-2%;left:-2%;height:58px;border-bottom:2px solid rgba(170,200,255,.55);border-radius:50%;box-shadow:0 2px 6px rgba(150,190,255,.35)}
 .lights i{position:relative;width:34px;height:34px;margin-top:24px;font-style:normal;transform-origin:50% -16px;animation:swing 2.6s ease-in-out infinite alternate}
 .lights i:before{content:'';position:absolute;top:-14px;left:50%;transform:translateX(-50%);width:2px;height:15px;background:rgba(170,200,255,.7)}
-.lights i:after{content:'❄';position:absolute;inset:0;text-align:center;font-size:34px;line-height:34px;color:#eaf4ff;text-shadow:0 0 6px #fff,0 0 14px #bcd8ff,0 0 26px #7fb2ff,0 0 42px rgba(110,165,255,.85);animation:snowGlow 1.6s ease-in-out infinite alternate}@keyframes snowGlow{from{opacity:.75;filter:brightness(.9)}to{opacity:1;filter:brightness(1.35)}}.lights i:nth-child(3n):after{font-size:27px}.lights i:nth-child(4n):after{font-size:40px}.lights i:nth-child(2n):after{animation-delay:.5s}.lights i:nth-child(3n):after{animation-delay:1s}
+.lights i:after{content:'❄';position:absolute;inset:0;text-align:center;font-size:34px;line-height:34px;color:#eaf4ff;text-shadow:0 0 3px rgba(255,255,255,.8),0 0 8px rgba(188,216,255,.55),0 0 15px rgba(127,178,255,.35);animation:snowGlow 1.6s ease-in-out infinite alternate}@keyframes snowGlow{from{opacity:.65;filter:brightness(.92)}to{opacity:.92;filter:brightness(1.1)}}.lights i:nth-child(3n):after{font-size:27px}.lights i:nth-child(4n):after{font-size:40px}.lights i:nth-child(2n):after{animation-delay:.5s}.lights i:nth-child(3n):after{animation-delay:1s}
 .lights i:nth-child(odd){margin-top:34px}.lights i:nth-child(3n){margin-top:40px}
 
 
@@ -103,7 +103,7 @@ let lecs=JSON.parse(localStorage.getItem('lectures')||'[]');
 function drawLecs(){lecList.innerHTML=lecs.map((l,i)=>[l,i]).filter(([l])=>(l.subj||'عام')==cur.lectures).map(([l,i])=>`<div style="margin:16px 0"><h3>${l.title}</h3>${l.yt?`<iframe src="https://www.youtube.com/embed/${l.yt}" allowfullscreen></iframe><a class="dl" href="https://youtu.be/${l.yt}" target="_blank">▶️ فتح باليوتيوب</a>`:`<video src="${l.data}" controls></video><a class="dl" href="${l.data}" download="${l.title}">⬇ تحميل الفيديو</a>`} <button class="del ownerOnly" onclick="delLec(${i})">🗑 حذف</button></div>`).join('')||'<p>ماكو محاضرات بعد</p>'}
 function saveLecs(){store('lectures',lecs);drawLecs()}
 function delLec(i){lecs.splice(i,1);saveLecs()}
-function addYoutube(){let u=prompt('الصق رابط اليوتيوب');if(!u)return;let m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{6,})/);if(!m)return alert('الرابط مو صحيح');lecs.push({subj:cur.lectures,title:prompt('عنوان المحاضرة')||'محاضرة',yt:m[1]});saveLecs()}
+function addYoutube(){let u=prompt('الصق رابط اليوتيوب');if(!u)return;let m=u.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?[^ ]*v=|shorts\/|embed\/|live\/|v\/))([\w-]{6,})/);if(!m)return alert('الرابط مو صحيح');lecs.push({subj:cur.lectures,title:prompt('عنوان المحاضرة')||'محاضرة',yt:m[1]});saveLecs()}
 function uploadVids(input){[...input.files].forEach(f=>{let r=new FileReader();r.onload=e=>{lecs.push({subj:cur.lectures,title:f.name,data:e.target.result});saveLecs()};r.readAsDataURL(f)})}
 drawLecs();
 // الأسئلة سؤال جواب + ملفات
@@ -128,7 +128,7 @@ drawExams();
 let imgs=JSON.parse(localStorage.getItem('taskheetImgs')||'[]');
 function drawImgs(){gallery.innerHTML=imgs.map((x,i)=>[typeof x=='string'?{src:x}:x,i]).filter(([x])=>(x.subj||'عام')==cur.taskheet).map(([x,i])=>`<figure><img src="${x.src}" onclick="viewerImg.src=this.src;viewerDl.href=this.src;viewer.style.display='flex'"><a class="dl" href="${x.src}" download="taskheet-${i+1}.jpg">⬇ تحميل</a> <button class="del ownerOnly" onclick="delImg(${i})">🗑 حذف</button></figure>`).join('')||'<p>ماكو صور بهاي المادة بعد</p>'}
 function delImg(i){imgs.splice(i,1);store('taskheetImgs',imgs);drawImgs()}
-function uploadImgs(input){[...input.files].forEach(f=>{let img=new Image();img.onload=()=>{let cv=document.createElement('canvas'),sc=Math.min(1,900/img.width);cv.width=img.width*sc;cv.height=img.height*sc;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);imgs.push({src:cv.toDataURL('image/jpeg',.72),subj:cur.taskheet});store('taskheetImgs',imgs);drawImgs()};img.src=URL.createObjectURL(f)})}
+function uploadImgs(input){let files=[...input.files];input.value='';files.forEach(f=>{let img=new Image();img.onload=()=>{let cv=document.createElement('canvas'),sc=Math.min(1,700/img.width);cv.width=img.width*sc;cv.height=img.height*sc;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);imgs.push({src:cv.toDataURL('image/jpeg',.6),subj:cur.taskheet});store('taskheetImgs',imgs);drawImgs()};img.onerror=()=>alert('ما كدرت أقرأ هاي الصورة، جرّب صورة ثانية');img.src=URL.createObjectURL(f)})}
 drawImgs();
 function toggleFast(){document.body.classList.toggle('fast');localStorage.setItem('fastMode',document.body.classList.contains('fast')?1:0)}
 if(localStorage.getItem('fastMode')=='1')document.body.classList.add('fast');
@@ -152,7 +152,7 @@ if(!res.ok)alert('ما انحفظ عند الكل، تأكد من التوكن')
 async function pullData(){try{let r=await fetch('https://raw.githubusercontent.com/'+REPO+'/main/'+DATA_FILE+'?t='+Date.now());
 if(!r.ok)return;let d=await r.json();
 if(d.subjects){subjects=d.subjects;render();drawFolders()}if(d.qas){qas=d.qas;drawQAs()}if(d.exams){exams=d.exams;drawExams()}
-if(d.lecs){lecs=d.lecs;drawLecs()}if(d.finalSubs){finalSubs=d.finalSubs;localStorage.setItem('finalSubs',JSON.stringify(finalSubs));drawFinal()}if(d.imgs&&d.imgs.length){imgs=d.imgs;drawImgs()}}catch(e){}}
+if(d.lecs){lecs=d.lecs;drawLecs()}if(d.finalSubs){d.finalSubs.forEach(fs=>{let mine=finalSubs.find(x=>x.ar==fs.ar);if(!mine)finalSubs.push(fs);else(fs.items||[]).forEach(it=>{if(!(mine.items||[]).some(x=>x.type==it.type&&x.name==it.name&&(x.yt||'')==(it.yt||'')))mine.items.push(it)})});localStorage.setItem('finalSubs',JSON.stringify(finalSubs));drawFinal()}if(d.imgs&&d.imgs.length){d.imgs.forEach(x=>{let src=typeof x=='string'?x:x.src;if(!imgs.some(y=>(typeof y=='string'?y:y.src)==src))imgs.push(x)});localStorage.setItem('taskheetImgs',JSON.stringify(imgs));drawImgs()}}catch(e){}}
 pullData();
 
 // يوم الفاينل
@@ -173,9 +173,9 @@ function addFinalSub(){let ar=prompt('اسم المادة بالعربي');if(!a
 function renameFinalSub(i){let ar=prompt('اسم المادة',finalSubs[i].ar);if(ar)finalSubs[i].ar=ar;let en=prompt('English name',finalSubs[i].en||'');if(en!==null)finalSubs[i].en=en;saveFinal()}
 function delFinalSub(i){if(confirm('تحذف مادة '+finalSubs[i].ar+' وكل اللي بداخلها؟')){finalSubs.splice(i,1);saveFinal()}}
 function delFinalItem(i,j){finalSubs[i].items.splice(j,1);saveFinal()}
-function uploadFinal(i,input,type){[...input.files].forEach(f=>{let r=new FileReader();r.onload=e=>{(finalSubs[i].items=finalSubs[i].items||[]).push({type,name:f.name,data:e.target.result});saveFinal()};r.readAsDataURL(f)})}
+function uploadFinal(i,input,type){let files=[...input.files];input.value='';files.forEach(f=>{if(f.size>6000000){alert('هذا الملف جبير ('+Math.round(f.size/1048576)+'MB)، ارفعه على Google Drive وضيفه من زر Drive حتى يطلع عند الكل');return}let r=new FileReader();r.onload=e=>{(finalSubs[i].items=finalSubs[i].items||[]).push({type,name:f.name,data:e.target.result});saveFinal()};r.onerror=()=>alert('ما كدرت أقرأ الملف');r.readAsDataURL(f)})}
 function addFinalDrive(i,type){let u=prompt('الصق رابط ملف Google Drive');if(!u)return;let m=u.match(/\/d\/([\w-]+)/)||u.match(/[?&]id=([\w-]+)/);if(!m)return alert('الرابط مو صحيح');let name=prompt('اسم الملف')||(type=='pdf'?'ملف PDF':'فيديو');(finalSubs[i].items=finalSubs[i].items||[]).push({type,name,data:'https://drive.google.com/uc?export=download&id='+m[1]});saveFinal()}
-function addFinalYt(i){let u=prompt('الصق رابط اليوتيوب');if(!u)return;let m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{6,})/);if(!m)return alert('الرابط مو صحيح');(finalSubs[i].items=finalSubs[i].items||[]).push({type:'yt',name:prompt('عنوان الفيديو')||'فيديو يوتيوب',yt:m[1]});saveFinal()}
+function addFinalYt(i){let u=prompt('الصق رابط اليوتيوب');if(!u)return;let m=u.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?[^ ]*v=|shorts\/|embed\/|live\/|v\/))([\w-]{6,})/);if(!m)return alert('الرابط مو صحيح');(finalSubs[i].items=finalSubs[i].items||[]).push({type:'yt',name:prompt('عنوان الفيديو')||'فيديو يوتيوب',yt:m[1]});saveFinal()}
 function openFinalPdf(i,j){let p=finalSubs[i].items[j];let m=p.data.match(/[?&]id=([\w-]+)/);if(m){window.open('https://drive.google.com/file/d/'+m[1]+'/view','_blank');return}let parts=p.data.split(','),bin=atob(parts[1]),arr=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)arr[k]=bin.charCodeAt(k);window.open(URL.createObjectURL(new Blob([arr],{type:'application/pdf'})),'_blank')}
 drawFinal();
 // مواد داخل كل قسم
