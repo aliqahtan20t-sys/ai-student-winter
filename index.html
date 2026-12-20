@@ -51,6 +51,7 @@ nav div{cursor:pointer;flex:1 1 0;min-width:0;line-height:1.5;white-space:nowrap
 <button class="edit" onclick="nextQuote()">اقتباس ثاني ↻</button>
 <button class="add ownerOnly" onclick="addQuote()">+ إضافة اقتباس</button>
 <button class="del ownerOnly" onclick="delQuote()">🗑 حذف هذا الاقتباس</button></div>
+<button class="add ownerOnly" onclick="addCustomFolder('home')">📁 + إضافة مجلد</button><div id="cf-home"></div>
 <div class="themes"><b>🎨 السمات — غيّر الألوان على ذوقك</b><span id="themeBtns"></span><button class="edit" onclick="toggleFast()">⚡ تصفح سريع</button></div>
 <button class="add ownerOnly" onclick="linkGithub()">🔑 ربط GitHub حتى يظهر عند الكل</button></section><section id="subjectsPage" class="page"><div class="head"><div><div class="lime">YOUR LEARNING SPACE</div><h2>المواد الدراسية</h2></div><div class="pill" id="num"></div></div>
 <button class="add ownerOnly" onclick="linkGithub()">🔑 ربط GitHub حتى يظهر عند الكل</button><div id="list"></div><button class="add ownerOnly" onclick="addSubject()">+ إضافة مادة</button>
@@ -189,12 +190,13 @@ el.innerHTML=finalSubs.length?finalSubs.map((s,i)=>`<div class="card"><h3>📚 $
 <div>${(s.items||[]).map((x,j)=>x.type=='yt'?`<div style="margin:14px 0"><h3>${x.name}</h3><iframe src="https://www.youtube.com/embed/${x.yt}" allowfullscreen></iframe><a class="dl" href="https://youtu.be/${x.yt}" target="_blank">▶️ فتح باليوتيوب</a> <button class="del ownerOnly" onclick="delFinalItem(${i},${j})">🗑 حذف</button></div>`
 :x.type=='video'?`<div style="margin:14px 0"><h3>🎬 ${x.name}</h3><video src="${x.data}" controls></video><a class="dl" href="${x.data}" download="${x.name}">⬇ تحميل الفيديو</a> <button class="del ownerOnly" onclick="delFinalItem(${i},${j})">🗑 حذف</button></div>`
 :`<div style="margin:10px 0">📄 ${x.name} <button class="edit" onclick="openFinalPdf(${i},${j})">👁 فتح سريع</button> <a class="dl" href="${x.data}" download="${x.name}">⬇ تحميل</a> <button class="del ownerOnly" onclick="delFinalItem(${i},${j})">🗑 حذف</button></div>`).join('')||'<p>ماكو شي بهاي المادة بعد</p>'}</div>
+<button class="add ownerOnly" onclick="addCustomFolder('final',${i})">📁 + إضافة مجلد</button><div id="cf-final-${i}"></div>
 <div style="margin-top:10px"><button class="edit ownerOnly" onclick="renameFinalSub(${i})">✏️ تعديل المادة</button> <button class="del ownerOnly" onclick="delFinalSub(${i})">🗑 حذف المادة</button>
 <label class="add ownerOnly" style="text-align:center;cursor:pointer;margin-top:10px">📄 + رفع PDF<input type="file" accept="application/pdf" multiple hidden onchange="uploadFinal(${i},this,'pdf')"></label>
 <button class="add ownerOnly" onclick="addFinalDrive(${i},'pdf')">☁️ + PDF من Google Drive</button>
 <label class="add ownerOnly" style="text-align:center;cursor:pointer;margin-top:10px">🎬 + رفع فيديو للتحميل<input type="file" accept="video/*" multiple hidden onchange="uploadFinal(${i},this,'video')"></label>
 <button class="add ownerOnly" onclick="addFinalDrive(${i},'video')">☁️ + فيديو من Google Drive</button>
-<button class="add ownerOnly" onclick="addFinalYt(${i})">▶️ + رابط يوتيوب</button></div></div>`).join(''):'<p style="text-align:center">ماكو مواد بيوم الفاينل بعد</p>'}
+<button class="add ownerOnly" onclick="addFinalYt(${i})">▶️ + رابط يوتيوب</button></div></div>`).join(''):'<p style="text-align:center">ماكو مواد بيوم الفاينل بعد</p>';try{drawCustomFolders()}catch(e){}}
 function addFinalSub(){let ar=prompt('اسم المادة بالعربي');if(!ar)return;finalSubs.push({ar,en:prompt('Subject name in English')||'',items:[]});saveFinal()}
 function renameFinalSub(i){let ar=prompt('اسم المادة',finalSubs[i].ar);if(ar)finalSubs[i].ar=ar;let en=prompt('English name',finalSubs[i].en||'');if(en!==null)finalSubs[i].en=en;saveFinal()}
 function delFinalSub(i){if(confirm('تحذف مادة '+finalSubs[i].ar+' وكل اللي بداخلها؟')){finalSubs.splice(i,1);saveFinal()}}
@@ -246,7 +248,7 @@ for(let i=0;i<30;i++)flakes.push({x:Math.random()*innerWidth,y:Math.random()*inn
 // مجلدات اختيارية
 function cfEsc(x){return String(x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function saveCF(){store('customFolders',customFolders);drawCustomFolders()}
-function addCustomFolder(scope,subjIdx,parentId){let subj=scope=='subjects'?subjects[subjIdx].ar:cur[scope];
+function addCustomFolder(scope,subjIdx,parentId){let subj=scope=='subjects'?subjects[subjIdx].ar:scope=='final'?finalSubs[subjIdx].ar:scope=='home'?'عام':cur[scope];
 let name=prompt('اسم المجلد');if(!name)return;
 customFolders.push({id:'f'+Date.now()+Math.floor(Math.random()*9999),scope,subj:String(subj).trim(),parentId:parentId||'',name:name.trim(),items:[]});saveCF();alert('انضاف مجلد '+name)}
 function delCustomFolder(id){let f=customFolders.find(x=>x.id==id);if(!f||!confirm('تحذف مجلد '+f.name+' وكل اللي بداخله؟'))return;
@@ -267,11 +269,14 @@ return `<div>${icon} ${cfEsc(x.name)} <a class="dl" href="${href}" target="_blan
 let kids=customFolders.filter(x=>x.parentId==f.id).map(folderHtml).join('');
 return `<div class="card" style="margin-top:10px;text-align:right"><button class="edit" onclick="let e=document.getElementById('cfbody-${f.id}');e.style.display=e.style.display=='none'?'block':'none'">📁 ${cfEsc(f.name)} (${(f.items||[]).length})</button>
 <button class="edit ownerOnly" onclick="renameCustomFolder('${f.id}')">✏️ تعديل</button> <button class="del ownerOnly" onclick="delCustomFolder('${f.id}')">🗑 حذف المجلد</button>
-<div id="cfbody-${f.id}" style="display:none;margin-top:10px">${items||'<p>المجلد فارغ</p>'}${kids}
-<div class="ownerOnly" style="margin-top:10px"><label class="add" style="cursor:pointer">📎 + إضافة ملف PDF أو صورة أو أي ملف<input type="file" multiple hidden onchange="addFolderFiles('${f.id}',this)"></label>
-<button class="add" onclick="addFolderYt('${f.id}')">🎬 + يوتيوب</button> <button class="add" onclick="addFolderLink('${f.id}')">🔗 + رابط Drive</button>
-<button class="add" onclick="addCustomFolder('${f.scope}',${f.scope=='subjects'?subjects.findIndex(x=>String(x.ar).trim()==String(f.subj).trim()):'null'},'${f.id}')">📁 + مجلد بداخله</button></div></div></div>`}
+<div id="cfbody-${f.id}" style="display:block;margin-top:10px">${items||'<p>المجلد فارغ</p>'}${kids}
+<div class="ownerOnly" style="margin-top:10px"><label class="add" style="cursor:pointer;text-align:center">📄 + تحميل PDF بداخل المجلد<input type="file" accept="application/pdf" multiple hidden onchange="addFolderFiles('${f.id}',this)"></label>
+<button class="add" onclick="addFolderYt('${f.id}')">🎬 + إضافة رابط يوتيوب</button>
+<label class="add" style="cursor:pointer;text-align:center">🖼️ + صورة أو أي ملف ثاني<input type="file" multiple hidden onchange="addFolderFiles('${f.id}',this)"></label> <button class="add" onclick="addFolderLink('${f.id}')">🔗 + رابط Drive</button>
+<button class="add" onclick="addCustomFolder('${f.scope}',${f.scope=='subjects'?subjects.findIndex(x=>String(x.ar).trim()==String(f.subj).trim()):f.scope=='final'?finalSubs.findIndex(x=>String(x.ar).trim()==String(f.subj).trim()):'null'},'${f.id}')">📁 + مجلد بداخله</button></div></div></div>`}
 function drawCustomFolders(){
 subjects.forEach((s,i)=>{let el=document.getElementById('cf-subj-'+i);if(el)el.innerHTML=customFolders.filter(f=>f.scope=='subjects'&&!f.parentId&&String(f.subj).trim()==String(s.ar).trim()).map(folderHtml).join('')});
+let eh=document.getElementById('cf-home');if(eh)eh.innerHTML=customFolders.filter(f=>f.scope=='home'&&!f.parentId).map(folderHtml).join('');
+try{finalSubs.forEach((s,i)=>{let el=document.getElementById('cf-final-'+i);if(el)el.innerHTML=customFolders.filter(f=>f.scope=='final'&&!f.parentId&&String(f.subj).trim()==String(s.ar).trim()).map(folderHtml).join('')})}catch(e){}
 ['lectures','questions','exams','taskheet'].forEach(sec=>{let el=document.getElementById('cf-'+sec);if(el)el.innerHTML=customFolders.filter(f=>f.scope==sec&&!f.parentId&&String(f.subj).trim()==String(cur[sec]).trim()).map(folderHtml).join('')})}
 </script></body></html>
