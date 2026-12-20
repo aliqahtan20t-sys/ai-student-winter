@@ -107,7 +107,7 @@ function addSubject(){let ar=prompt('اسم المادة بالعربي');if(!ar
 function delS(i){subjects.splice(i,1);saveS()}
 function delPdf(i,j){let n=subjects[i].pdfs[j].name;if(!confirm('تحذف ملف '+n+'؟'))return;subjects[i].pdfs.splice(j,1);saveS();alert('انحذف ✅ انتظر ثواني حتى ينحذف عند الكل')}
 function renameS(i){let ar=prompt('اسم المادة',subjects[i].ar);if(ar)subjects[i].ar=ar;let en=prompt('English name',subjects[i].en);if(en!==null)subjects[i].en=en;saveS()}
-function addDrivePdf(i){let u=prompt('الصق رابط ملف Google Drive');if(!u)return;let m=u.match(/\/d\/([\w-]+)/)||u.match(/[?&]id=([\w-]+)/);if(!m)return alert('الرابط مو صحيح');let name=prompt('اسم الملف')||'ملف PDF';(subjects[i].pdfs=subjects[i].pdfs||[]).push({name,data:'https://drive.google.com/uc?export=download&id='+m[1]});saveS()}
+function addDrivePdf(i){let u=prompt('الصق رابط ملف Google Drive');if(!u)return;let m=u.match(/\/d\/([\w-]+)/)||u.match(/[?&]id=([\w-]+)/);if(!m)return alert('الرابط مو صحيح');let name=prompt('اسم الملف')||'ملف PDF';(subjects[i].pdfs=subjects[i].pdfs||[]).push({name,data:'https://drive.google.com/uc?export=download&id='+m[1]});saveS();window.justAdded=1;alert('انضافت، جاي أوصلها للكل... انتظر تنبيه ثاني')}
 async function addPdf(i,input){let token=localStorage.getItem('ghToken');
 if(!token){alert('اربط GitHub أول حتى يطلع الملف عند الكل');return}
 for(let f of input.files){alert('جاي أرفع '+f.name+' ... انتظر');
@@ -174,7 +174,7 @@ v.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;position:sticky;top
 <button class="edit" onclick="viewerTranslate()">🌐 ترجمة</button>
 <button class="edit" onclick="viewerGo(-1)">⬅ السابق</button>
 <button class="edit" onclick="viewerGo(1)">التالي ➡</button>
-<b id="viewerInfo" style="color:#fff">v17</b><button class="edit" id="maleBtn" onclick="setGender('male')">👨 رجل</button><button class="edit" id="femaleBtn" onclick="setGender('female')">👩 امرأة</button><button class="edit" onclick="changeRate(-0.1)">➖ أبطأ</button><b id="rateVal" style="color:#fff"></b><button class="edit" onclick="changeRate(0.1)">➕ أسرع</button></div><div id="viewerLog" style="color:#ffd700;white-space:pre-wrap;line-height:1.8"></div>
+<b id="viewerInfo" style="color:#fff">v19</b><button class="edit" id="maleBtn" onclick="setGender('male')">👨 رجل</button><button class="edit" id="femaleBtn" onclick="setGender('female')">👩 امرأة</button><button class="edit" onclick="changeRate(-0.1)">➖ أبطأ</button><b id="rateVal" style="color:#fff"></b><button class="edit" onclick="changeRate(0.1)">➕ أسرع</button></div><div id="viewerLog" style="color:#ffd700;white-space:pre-wrap;line-height:1.8"></div>
 <div id="viewerText" style="color:#fff;white-space:pre-wrap;line-height:2;margin:14px 0"></div><canvas id="viewerCanvas" style="width:100%;background:#fff;border-radius:12px"></canvas><div id="viewerFrame"></div>`;
 viewerText=p.text||(/series|lecture\s*\(?3|محاضرة\s*\(?3|دوائر التوالي|كهربائية|electrical/i.test((p.name||'')+' '+(subjects[i].name||subjects[i].nameAr||''))?LEC3_TEXT:'');viewerDoc=null;viewerPage=1;window.viewerPdf={i,j};
 if(String(p.data).startsWith('data:')||/^https?:/.test(String(p.data))&&!/drive\.google/.test(String(p.data))){
@@ -253,7 +253,7 @@ viewerText=out;document.getElementById('viewerText').textContent=out}
 const REPO='aliqahtan20t-sys/ai-student-winter',DATA_FILE='ali-data.json';
 function linkGithub(){let t=prompt('الصق توكن GitHub مالك');if(t){localStorage.setItem('ghToken',t.trim());pushData();alert('انربط، هسه إضافاتك تظهر عند الكل')}}
 let pushTimer;
-function pushData(){let token=localStorage.getItem('ghToken');if(!token||!document.body.classList.contains('owner'))return;
+function pushData(){let token=localStorage.getItem('ghToken');if(!token||!document.body.classList.contains('owner')){if(window.justAdded){window.justAdded=0;alert('ما وصلت للكل: '+(token?'أنت مو بوضع المالك':'التوكن مو مربوط بهذا الجهاز'))}return}
 clearTimeout(pushTimer);pushTimer=setTimeout(async()=>{
 let data={updated:Date.now(),subjects:subjects.map(su=>({...su,pdfs:(su.pdfs||[]).filter(p=>!String(p.data||'').startsWith('data:')||String(p.data).length<400000)})),qas,exams,lecs:lecs.filter(l=>l.yt||String(l.data||'').startsWith('http')),finalSubs:finalSubs.map(s=>({...s,items:(s.items||[]).filter(x=>x.type!='video'||String(x.data).startsWith('http'))})),imgs:imgs.slice(-30),quotes,secSubjects,secResetV:2};localStorage.setItem('lastSync',data.updated);
 let content=btoa(unescape(encodeURIComponent(JSON.stringify(data))));
@@ -261,12 +261,14 @@ let headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}
 let sha;let r=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+DATA_FILE,{headers});
 if(r.ok)sha=(await r.json()).sha;
 let res=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+DATA_FILE,{method:'PUT',headers,body:JSON.stringify({message:'تحديث البيانات',content,sha})});
-if(!res.ok)alert('ما انحفظ عند الكل، رمز الخطأ '+res.status+' — تأكد من التوكن')},800)}
+if(!res.ok)alert('ما وصلت للكل، رمز الخطأ '+res.status+' — التوكن يحتاج تجديد');else if(window.justAdded){window.justAdded=0;alert('وصلت للكل ✅ هسه خلّيهم يحدّثون الموقع')}},800)}
 async function pullData(){try{let r=await fetch('https://raw.githubusercontent.com/'+REPO+'/main/'+DATA_FILE+'?t='+Date.now(),{cache:'no-store'});
 if(!r.ok)return;let d=await r.json();
-if(d.updated&&d.updated<=Math.max(+(localStorage.getItem('lastSync')||0),+(localStorage.getItem('localUpdated')||0)))return;
+if(d.updated&&d.updated<=+(localStorage.getItem('lastSync')||0)&&!document.body.classList.contains('owner'))return;
 if(d.updated)localStorage.setItem('lastSync',d.updated);
-if(d.subjects){subjects=d.subjects;localStorage.setItem('subjects',JSON.stringify(subjects));render();drawFolders()}
+if(d.subjects){let old=subjects;subjects=d.subjects;
+subjects.forEach(su=>{let o=old.find(x=>(x.ar||x.name)==(su.ar||su.name));if(o)(o.pdfs||[]).forEach(p=>{if(!(su.pdfs||[]).some(q=>q.name==p.name&&(q.data||'').slice(-30)==(p.data||'').slice(-30)))(su.pdfs=su.pdfs||[]).push(p)})});
+localStorage.setItem('subjects',JSON.stringify(subjects));render();drawFolders()}
 if(d.qas){qas=d.qas;localStorage.setItem('qas',JSON.stringify(qas));drawQAs()}
 if(d.exams){exams=d.exams;localStorage.setItem('exams',JSON.stringify(exams));drawExams()}
 if(d.lecs){lecs=d.lecs;localStorage.setItem('lectures',JSON.stringify(lecs));drawLecs()}
