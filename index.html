@@ -54,7 +54,7 @@ nav div{cursor:pointer}
 <button class="del ownerOnly" onclick="delQuote()">🗑 حذف هذا الاقتباس</button></div>
 <div class="themes"><b>🎨 السمات — غيّر الألوان على ذوقك</b><span id="themeBtns"></span><button class="edit" onclick="toggleFast()">⚡ تصفح سريع</button></div>
 <button class="add ownerOnly" onclick="linkGithub()">🔑 ربط GitHub حتى يظهر عند الكل</button></section><section id="subjectsPage" class="page"><div class="head"><div><div class="lime">YOUR LEARNING SPACE</div><h2>المواد الدراسية</h2></div><div class="pill" id="num"></div></div>
-<div id="list"></div><button class="add ownerOnly" onclick="addSubject()">+ إضافة مادة</button>
+<button class="add ownerOnly" onclick="linkGithub()">🔑 ربط GitHub حتى يظهر عند الكل</button><div id="list"></div><button class="add ownerOnly" onclick="addSubject()">+ إضافة مادة</button>
 
 </section><section id="lectures" class="page"><h2>🎬 المحاضرات</h2><p>فيديو أو رابط يوتيوب — المشاهدة والتحميل للجميع</p>
 <label class="add ownerOnly" style="text-align:center;cursor:pointer">+ رفع فيديو<input type="file" accept="video/*" multiple hidden onchange="uploadVids(this)"></label>
@@ -87,16 +87,16 @@ function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert
 // المواد PDF
 let subjects=JSON.parse(localStorage.getItem('subjects')||'[]').filter(s=>s.ar!=='مبادئ الهندسة الكهربائية');localStorage.setItem('subjects',JSON.stringify(subjects));
 function render(){num.textContent=subjects.length+' مواد';list.innerHTML=subjects.length?subjects.map((s,i)=>`<div class="card"><h3>${s.ar}</h3><small>${s.en}</small>
-<div>${s.pdfs.map((p,j)=>`📄 ${p.name} <button class="edit" onclick="openPdf(${i},${j})">👁 فتح سريع</button> <a class="dl" href="${p.data}" download="${p.name}">⬇ تحميل</a> <button class="del ownerOnly" onclick="delPdf(${i},${j})">🗑 حذف</button>`).join('<br>')||'No PDF files yet'}</div>
+<div>${(s.pdfs||[]).map((p,j)=>`📄 ${p.name} <button class="edit" onclick="openPdf(${i},${j})">👁 فتح سريع</button> <a class="dl" href="${p.data}" download="${p.name}">⬇ تحميل</a> <button class="del ownerOnly" onclick="delPdf(${i},${j})">🗑 حذف</button>`).join('<br>')||'No PDF files yet'}</div>
 <div style="margin-top:10px"><button class="edit ownerOnly" onclick="renameS(${i})">✏️ تعديل</button> <button class="del ownerOnly" onclick="delS(${i})">🗑 حذف</button>
-<label class="edit ownerOnly" style="padding:9px 14px;border-radius:14px;cursor:pointer">+ PDF من الجهاز<input type="file" accept="application/pdf" multiple hidden onchange="addPdf(${i},this)"></label> <button class="edit ownerOnly" onclick="addDrivePdf(${i})">☁️ PDF من Google Drive</button></div></div>`).join(''):'<p style="text-align:center">ماكو مواد بعد</p>'}
+<label class="add ownerOnly" style="text-align:center;cursor:pointer;margin-top:10px">📄 + رفع PDF من الجهاز<input type="file" accept="application/pdf" multiple hidden onchange="addPdf(${i},this)"></label> <button class="add ownerOnly" onclick="addDrivePdf(${i})">☁️ + PDF من Google Drive</button></div></div>`).join(''):'<p style="text-align:center">ماكو مواد بعد</p>'}
 function saveS(){store('subjects',subjects);render()}
 function addSubject(){let ar=prompt('اسم المادة بالعربي');if(!ar)return;subjects.push({ar,en:prompt('Subject name in English')||'',pdfs:[]});saveS()}
 function delS(i){subjects.splice(i,1);saveS()}
 function delPdf(i,j){subjects[i].pdfs.splice(j,1);saveS()}
 function renameS(i){let ar=prompt('اسم المادة',subjects[i].ar);if(ar)subjects[i].ar=ar;let en=prompt('English name',subjects[i].en);if(en!==null)subjects[i].en=en;saveS()}
-function addDrivePdf(i){let u=prompt('الصق رابط ملف Google Drive');if(!u)return;let m=u.match(/\/d\/([\w-]+)/)||u.match(/[?&]id=([\w-]+)/);if(!m)return alert('الرابط مو صحيح');let name=prompt('اسم الملف')||'ملف PDF';subjects[i].pdfs.push({name,data:'https://drive.google.com/uc?export=download&id='+m[1]});saveS()}
-function addPdf(i,input){[...input.files].forEach(f=>{let r=new FileReader();r.onload=e=>{subjects[i].pdfs.push({name:f.name,data:e.target.result});saveS()};r.readAsDataURL(f)})}
+function addDrivePdf(i){let u=prompt('الصق رابط ملف Google Drive');if(!u)return;let m=u.match(/\/d\/([\w-]+)/)||u.match(/[?&]id=([\w-]+)/);if(!m)return alert('الرابط مو صحيح');let name=prompt('اسم الملف')||'ملف PDF';(subjects[i].pdfs=subjects[i].pdfs||[]).push({name,data:'https://drive.google.com/uc?export=download&id='+m[1]});saveS()}
+function addPdf(i,input){[...input.files].forEach(f=>{let r=new FileReader();r.onload=e=>{(subjects[i].pdfs=subjects[i].pdfs||[]).push({name:f.name,data:e.target.result});saveS()};r.readAsDataURL(f)})}
 render();
 // المحاضرات
 let lecs=JSON.parse(localStorage.getItem('lectures')||'[]');
