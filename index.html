@@ -257,8 +257,18 @@ else{let m=String(p.data).match(/[?&]id=([\w-]+)/)||String(p.data).match(/\/d\/(
 if(!m){alert('رابط الملف مو صحيح');return}
 let direct='https://drive.usercontent.google.com/download?id='+m[1]+'&export=download&confirm=t';
 let alt='https://drive.google.com/uc?export=download&confirm=t&id='+m[1];
-let urls=[direct,alt,'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(direct),'https://corsproxy.io/?url='+encodeURIComponent(direct),'https://api.allorigins.win/raw?url='+encodeURIComponent(direct),'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(alt)];
-for(let u of urls){try{let r=await fetch(u);if(!r.ok)continue;let buf=new Uint8Array(await r.arrayBuffer());
+let gdoc='https://docs.google.com/uc?export=download&id='+m[1];
+let enc=encodeURIComponent;
+let urls=[direct,alt,gdoc,
+'https://api.codetabs.com/v1/proxy?quest='+enc(direct),
+'https://api.cors.lol/?url='+enc(direct),
+'https://corsproxy.io/?url='+enc(direct),
+'https://api.allorigins.win/raw?url='+enc(direct),
+'https://proxy.cors.sh/'+direct,
+'https://cors.eu.org/'+direct,
+'https://api.codetabs.com/v1/proxy?quest='+enc(alt)];
+for(let u of urls){try{let ctl=new AbortController();setTimeout(()=>ctl.abort(),10000);
+let r=await fetch(u,{signal:ctl.signal});if(!r.ok)continue;let buf=new Uint8Array(await r.arrayBuffer());
 let head=new TextDecoder().decode(buf.slice(0,1024));if(head.includes('%PDF')){arr=buf;break}}catch(e){}}
 if(!arr){alert('ما كدرت أوصل لملف Drive، تأكد إن مشاركة الملف على أي شخص لديه الرابط');return}}
 let doc=await pdfjsLib.getDocument({data:arr}).promise,text='';
