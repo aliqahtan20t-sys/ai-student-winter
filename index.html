@@ -35,7 +35,7 @@ video,iframe{width:100%;border-radius:14px;border:0;aspect-ratio:16/9}
 #viewer img{max-width:96%;max-height:85%}#viewer .x{position:absolute;top:18px;left:18px;background:#fff;font-size:22px;border-radius:50%;width:48px;height:48px}#viewer a{position:absolute;bottom:26px}
 nav{position:fixed;bottom:0;right:0;left:0;background:var(--nav);display:flex;justify-content:space-around;padding:12px 4px;text-align:center;font-size:12px;z-index:60}
 nav span{display:block;font-size:11px;color:#bbb}nav .on{color:var(--accent)}
-body.fast *{animation:none!important}body.fast .lights,body.fast #snowCanvas{display:none!important}html{scroll-behavior:auto}</style></head><body>
+body.fast *{animation:none!important}body.fast .lights,body.fast #snowCanvas{display:none!important}html{scroll-behavior:auto}</style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#07162e"></head><body>
 <canvas id="snowCanvas"></canvas><div class="lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <section class="hero"><div class="owner" id="ownerBtn">Ali Qahtan22</div><div><div class="lime">❄ WINTER EDITION 🎄</div><h1>تقنيات الذكاء الاصطناعي</h1><p class="lime">Artificial Intelligence Techniques</p><p>تعلّم • طوّر مهاراتك • اصنع مستقبلك</p></div></section>
 <div class="themes"><b>🎨 السمات — غيّر الألوان على ذوقك</b><span id="themeBtns"></span><button class="edit" onclick="toggleFast()">⚡ تصفح سريع</button></div>
@@ -128,20 +128,22 @@ function linkGithub(){let t=prompt('الصق توكن GitHub مالك');if(t){lo
 let pushTimer;
 function pushData(){let token=localStorage.getItem('ghToken');if(!token||!document.body.classList.contains('owner'))return;
 clearTimeout(pushTimer);pushTimer=setTimeout(async()=>{
-let data={subjects,qas,exams,lecs:lecs.filter(l=>l.yt),imgs:imgs.slice(-30)};
+let data={updated:Date.now(),subjects,qas,exams,lecs:lecs.filter(l=>l.yt),imgs:imgs.slice(-30)};localStorage.setItem('lastSync',data.updated);
 let content=btoa(unescape(encodeURIComponent(JSON.stringify(data))));
 let headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json'};
 let sha;let r=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+DATA_FILE,{headers});
 if(r.ok)sha=(await r.json()).sha;
 let res=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+DATA_FILE,{method:'PUT',headers,body:JSON.stringify({message:'تحديث البيانات',content,sha})});
 if(!res.ok)alert('ما انحفظ عند الكل، تأكد من التوكن')},800)}
-async function pullData(){try{let r=await fetch('https://raw.githubusercontent.com/'+REPO+'/main/'+DATA_FILE+'?t='+Date.now());
+async function pullData(){try{let r=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+DATA_FILE+'?t='+Date.now(),{headers:{Accept:'application/vnd.github.raw'},cache:'no-store'});
 if(!r.ok)return;let d=await r.json();
+if(d.updated&&d.updated<=+(localStorage.getItem('lastSync')||0))return;
+if(d.updated)localStorage.setItem('lastSync',d.updated);
 if(d.subjects){subjects=d.subjects;render()}if(d.qas){qas=d.qas;drawQAs()}if(d.exams){exams=d.exams;drawExams()}
-if(d.lecs){lecs=d.lecs;drawLecs()}if(d.imgs&&d.imgs.length){imgs=d.imgs;drawImgs()}}catch(e){}}
+if(d.lecs){lecs=d.lecs;drawLecs()}if(d.imgs){imgs=d.imgs;drawImgs()}}catch(e){}}
 pullData();
 // ثلج خفيف
 let c=snowCanvas,x=c.getContext('2d'),flakes=[];function resize(){c.width=innerWidth;c.height=innerHeight}resize();addEventListener('resize',resize);
 for(let i=0;i<30;i++)flakes.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*1.6+.8,s:Math.random()*.4+.2});
 (function snow(){x.clearRect(0,0,c.width,c.height);x.fillStyle='rgba(255,255,255,.65)';flakes.forEach(f=>{x.beginPath();x.arc(f.x,f.y,f.r,0,7);x.fill();f.y+=f.s;if(f.y>c.height){f.y=-5;f.x=Math.random()*c.width}});requestAnimationFrame(snow)})();
-</script></body></html>
+</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script></body></html>
