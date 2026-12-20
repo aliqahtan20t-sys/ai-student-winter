@@ -86,6 +86,8 @@ function toggleSec(id){let el=document.getElementById(id);el.style.display=el.st
 function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert('الملف جبير، استخدم Google Drive')}if(typeof pushData=='function')pushData()}
 // المواد PDF
 let subjects=JSON.parse(localStorage.getItem('subjects')||'[]').filter(s=>s.ar!=='مبادئ الهندسة الكهربائية');localStorage.setItem('subjects',JSON.stringify(subjects));
+let secSubjects=JSON.parse(localStorage.getItem('secSubjects')||'null');
+if(!secSubjects){let seed=subjects.map(x=>x.ar);secSubjects={lectures:[...seed],questions:[...seed],exams:[...seed],taskheet:[...seed]};localStorage.setItem('secSubjects',JSON.stringify(secSubjects))}
 function render(){num.textContent=subjects.length+' مواد';list.innerHTML=subjects.length?subjects.map((s,i)=>`<div class="card"><h3>${s.ar}</h3><small>${s.en}</small>
 <div>${(s.pdfs||[]).map((p,j)=>`📄 ${p.name} <button class="edit" onclick="openPdf(${i},${j})">👁 فتح سريع</button> <a class="dl" href="${p.data}" download="${p.name}">⬇ تحميل</a> <button class="del ownerOnly" onclick="delPdf(${i},${j})">🗑 حذف</button>`).join('<br>')||'No PDF files yet'}</div>
 <div style="margin-top:10px"><button class="edit ownerOnly" onclick="renameS(${i})">✏️ تعديل</button> <button class="del ownerOnly" onclick="delS(${i})">🗑 حذف</button>
@@ -211,7 +213,7 @@ if(sec=='exams'){exams=exams.filter(x=>(x.subj||'عام')!=n);store('exams',exam
 if(sec=='taskheet'){imgs=imgs.filter(x=>((typeof x=='string'?'عام':x.subj)||'عام')!=n);store('taskheetImgs',imgs);drawImgs()}
 cur[sec]='عام';store('secSubjects',secSubjects);drawFolders();pickSub(sec,'عام');alert('انحذفت مادة '+n+' من '+names[sec])}
 // الصفحات والاقتباسات وعداد الوقت
-function showPage(id,el){drawFolders();document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==id));document.querySelectorAll('nav div').forEach(d=>d.classList.remove('on'));if(el)el.classList.add('on');window.scrollTo(0,0)}
+function showPage(id,el){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==id));document.querySelectorAll('nav div').forEach(d=>d.classList.remove('on'));if(el)el.classList.add('on');window.scrollTo(0,0);try{drawFolders()}catch(e){}}
 const DEFQ=['العلم في الصغر كالنقش على الحجر','من جدّ وجد، ومن زرع حصد','الوقت كالسيف إن لم تقطعه قطعك','اطلبوا العلم من المهد إلى اللحد','النجاح لا يأتي بالصدفة، بل بالتعب والمثابرة'];
 let quotes=(JSON.parse(localStorage.getItem('quotes')||'[]')).filter(x=>!DEFQ.includes(x.q));
 let qi=quotes.length?new Date().getDate()%quotes.length:0;
